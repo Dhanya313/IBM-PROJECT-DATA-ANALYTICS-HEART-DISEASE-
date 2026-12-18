@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Heart Disease — Analysis Dashboard</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.6;
+     background:#f5f0eb;color:#2d2d2d;display:flex;flex-direction:column}
+/* TOPBAR */
+.topbar{background:linear-gradient(135deg,#6b4f7e,#9b6fa0 50%,#c084b8);color:#fff;
+        padding:12px 28px;display:flex;align-items:center;justify-content:space-between;
+        flex-shrink:0;box-shadow:0 2px 10px rgba(107,79,126,.25)}
+.topbar h1{font-size:17px;font-weight:700}
+.topbar p{font-size:11px;color:#f3d8f7;margin-top:1px}
+.topbar-badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+              border-radius:20px;padding:4px 14px;font-size:11.5px}
+/* NOTE box */
+.note-box{background:#fef9e7;border:1px solid #f9d97e;border-left:5px solid #f4a261;
+          border-radius:8px;padding:9px 14px;font-size:12px;color:#7a5200;margin-bottom:16px}
+/* SHELL */
+.shell{display:flex;flex:1;overflow:hidden}
+/* LEFT NAV */
+.nav-panel{width:200px;flex-shrink:0;background:#ede6f5;border-right:1px solid #d8cce8;
+           display:flex;flex-direction:column;padding:14px 0;overflow-y:auto}
+.nav-logo{padding:0 16px 12px;font-size:10px;font-weight:700;color:#9b6fa0;text-transform:uppercase;
+          letter-spacing:1px;border-bottom:1px solid #d8cce8;margin-bottom:8px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 16px;cursor:pointer;
+          border-radius:0 20px 20px 0;margin:2px 8px 2px 0;font-size:12.5px;color:#5a4060;
+          transition:background .18s}
+.nav-item:hover{background:#ddd0ee}
+.nav-item.active{background:#c084b8;color:#fff;font-weight:600;
+                 box-shadow:0 2px 8px rgba(192,132,184,.35)}
+.nav-icon{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;
+          justify-content:center;font-size:12px;flex-shrink:0;
+          background:rgba(192,132,184,.2)}
+.nav-item.active .nav-icon{background:rgba(255,255,255,.25)}
+/* CENTRE */
+.centre-panel{flex:1;overflow-y:auto;padding:22px 26px;background:#faf7f4}
+/* RIGHT */
+.right-panel{width:230px;flex-shrink:0;background:#f0ebf8;border-left:1px solid #d8cce8;
+             overflow-y:auto;padding:16px 13px}
+.rp-title{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;
+          color:#9b6fa0;margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid #d8cce8}
+/* PAGES */
+.page{display:none}.page.active{display:block}
+/* TYPOGRAPHY */
+.sh{font-size:17px;font-weight:700;color:#6b4f7e;margin-bottom:4px}
+.sub{font-size:12.5px;color:#7a6080;margin-bottom:18px;line-height:1.5;max-width:700px}
+.story{background:linear-gradient(135deg,#f9f0ff,#fce9f5);border:1px solid #e2ccee;
+       border-left:5px solid #c084b8;border-radius:9px;padding:12px 16px;margin-bottom:20px;
+       font-size:12.5px;color:#4a3060;line-height:1.6}
+.story strong{color:#6b4f7e}
+.sec-lbl{font-size:11px;font-weight:700;color:#9b6fa0;text-transform:uppercase;
+         letter-spacing:.5px;margin-bottom:7px}
+/* SHARED TABLE */
+.tw{overflow-x:auto;border-radius:9px;border:1px solid #ddd0ee;
+    box-shadow:0 2px 8px rgba(107,79,126,.07)}
+.ts{max-height:265px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:12.5px}
+table thead{position:sticky;top:0;z-index:2}
+table thead tr{background:#6b4f7e;color:#fff}
+table thead th{padding:8px 10px;text-align:center;white-space:nowrap;font-size:11px;font-weight:600}
+table thead th.th-num{background:#3a8db5}
+table thead th.th-cat{background:#d4702a}
+table thead th.th-tgt{background:#2d9e5e}
+table tbody tr:nth-child(even){background:#f9f4fe}
+table tbody tr:hover{background:#f0e6fa}
+table tbody td{padding:6px 10px;text-align:center;border-bottom:1px solid #ece4f7;font-size:12px}
+td.tn{color:#2a6fa0}td.tc{color:#b55820}td.t0{color:#c0392b;font-weight:700}td.t1{color:#2a8c52;font-weight:700}
+.scr-hint{text-align:center;font-size:11px;color:#9b6fa0;padding:5px;
+          background:#f7eefb;border-top:1px solid #ddd0ee}
+/* LEGEND */
+.leg{display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap}
+.lp{display:flex;align-items:center;gap:5px;font-size:12px;color:#5a4060}
+.ld{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+/* COLUMN CARDS */
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:9px;margin-bottom:22px}
+.cc{border-radius:7px;padding:9px 11px;border:1px solid;font-size:12px}
+.cc .cn{font-weight:700;font-size:12px;margin-bottom:1px}
+.cc .ct{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;opacity:.7}
+.cc .cd{color:#4a3a50;line-height:1.4}
+.cc.num{background:#e8f4f9;border-color:#9fd0e8}.cc.num .cn{color:#2a7ea0}
+.cc.cat{background:#fef3ea;border-color:#f9c99e}.cc.cat .cn{color:#c0622a}
+.cc.tgt{background:#eaf7ee;border-color:#9adbb4}.cc.tgt .cn{color:#2a8c52}
+/* PHASE BOXES */
+.phase-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.pb{border-radius:10px;padding:14px 16px;border:1px solid}
+.pb.bef{background:#fef3ea;border-color:#f9c99e}.pb.bef h3{color:#c0622a}
+.pb.aft{background:#eaf7ee;border-color:#9adbb4}.pb.aft h3{color:#2a8c52}
+.pb h3{font-size:12.5px;font-weight:700;margin-bottom:8px}
+.pi{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.07);font-size:12px;color:#4a3060}
+.pi:last-child{border:none}.pi span:last-child{font-weight:700}
+/* CLEAN STEPS */
+.csl{list-style:none;margin-bottom:20px}
+.cs{display:flex;gap:11px;align-items:flex-start;padding:10px 13px;background:#fff;
+    border:1px solid #d8cce8;border-radius:8px;margin-bottom:7px}
+.csn{width:24px;height:24px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;
+     display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.csn.ok{background:#2a8c52}.csn.wn{background:#d97706}.csn.info{background:#2a7ea0}
+.csh{font-size:12.5px;font-weight:700;color:#6b4f7e;margin-bottom:2px}
+.csp{font-size:12px;color:#4a3060;line-height:1.5}
+.badge{display:inline-block;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:700;margin-top:3px}
+.badge.ok{background:#eaf7ee;color:#2a8c52;border:1px solid #9adbb4}
+.badge.wn{background:#fef3ea;color:#c0622a;border:1px solid #f9c99e}
+.badge.info{background:#e8f4f9;color:#2a7ea0;border:1px solid #9fd0e8}
+/* MV GRID */
+.mv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;margin-bottom:18px}
+.mvc{background:#fff;border:1px solid #d8cce8;border-radius:6px;padding:7px 10px;
+     font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.mvc .mcl{color:#5a4060;font-weight:600}
+.mvc .mcv{font-weight:700}.mcv.ok{color:#2a8c52}.mcv.bd{color:#c0392b}
+/* STAT TABLE extras */
+.skp{display:inline-block;padding:1px 6px;border-radius:7px;font-size:11px;font-weight:700}
+.skp.pos{background:#fef3ea;color:#c0622a}.skp.neg{background:#e8f4f9;color:#2a7ea0}
+/* CORR BAR */
+.corr-row{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.corr-lbl{width:190px;font-size:12px;color:#4a3060;flex-shrink:0}
+.corr-bw{flex:1;height:15px;background:#e5e7eb;border-radius:4px;position:relative}
+.corr-b{height:100%;border-radius:4px;position:absolute}
+.corr-v{font-size:11.5px;font-weight:700;white-space:nowrap}
+/* CHARTS */
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #d8cce8;border-radius:9px;overflow:hidden;
+      box-shadow:0 2px 8px rgba(107,79,126,.07)}
+.card .ch{background:#f0ebf8;padding:9px 13px;font-size:12.5px;font-weight:600;
+          color:#6b4f7e;border-bottom:1px solid #d8cce8}
+.card img{width:100%;display:block;padding:6px}
+/* DIST STAT CARDS */
+.dsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px;margin-bottom:18px}
+.dsc{background:#fff;border:1px solid #d8cce8;border-radius:8px;padding:11px 13px}
+.dsc .dcn{font-size:11.5px;font-weight:700;color:#6b4f7e;margin-bottom:5px}
+.dscr{display:flex;justify-content:space-between;font-size:12px;color:#4a3060;
+      padding:3px 0;border-bottom:1px solid #ece4f7}
+.dscr:last-child{border:none}.dscr span:last-child{font-weight:600;color:#2d2d2d}
+.di{background:linear-gradient(135deg,#f9f0ff,#fce9f5);border:1px solid #e2ccee;
+    border-left:5px solid #c084b8;border-radius:8px;padding:11px 15px;
+    font-size:12.5px;color:#4a3060;margin-bottom:12px}
+.di strong{color:#6b4f7e}
+/* INSIGHT GRID */
+.ig{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px}
+.ic{background:#fff;border:1px solid #d8cce8;border-left:5px solid #c084b8;
+    border-radius:9px;padding:13px 15px}
+.ic.r{border-left-color:#e05252}.ic.g{border-left-color:#2a8c52}.ic.a{border-left-color:#d97706}
+.ic h4{font-size:12.5px;font-weight:700;margin-bottom:4px;color:#6b4f7e}
+.ic p{font-size:12px;color:#4a3060}.ic strong{color:#6b4f7e}
+/* RANK BADGE */
+.rank{display:inline-flex;align-items:center;justify-content:center;
+      width:28px;height:28px;border-radius:50%;font-size:13px;font-weight:700;
+      background:#6b4f7e;color:#fff;flex-shrink:0;margin-right:10px}
+.rank-row{display:flex;align-items:flex-start;padding:13px 15px;background:#fff;
+          border:1px solid #d8cce8;border-radius:9px;margin-bottom:10px}
+.rank-body{flex:1}
+.rank-body h4{font-size:13px;font-weight:700;color:#6b4f7e;margin-bottom:3px}
+.rank-body p{font-size:12px;color:#4a3060;line-height:1.5}
+.rank-body .sw{font-size:12px;color:#2a8c52;font-weight:600;margin-top:4px}
+/* RIGHT PANEL CARDS */
+.rpc{background:#fff;border:1px solid #d8cce8;border-radius:9px;padding:11px 13px;margin-bottom:11px}
+.rpc .rl{font-size:10.5px;color:#9b6fa0;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.rpc .rv{font-size:21px;font-weight:700;color:#6b4f7e;line-height:1.1}
+.rpc .rs{font-size:10.5px;color:#9b6fa0;margin-top:2px}
+.rml{list-style:none}
+.rml li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #ece4f7;font-size:11.5px;color:#4a3060}
+.rml li:last-child{border:none}.rml li span:last-child{font-weight:700;color:#6b4f7e}
+.pill{display:inline-block;border-radius:9px;padding:1px 7px;font-size:10.5px;font-weight:600;margin:2px}
+.pill.b{background:#e8f4f9;color:#2a7ea0;border:1px solid #9fd0e8}
+.pill.o{background:#fef3ea;color:#c0622a;border:1px solid #f9c99e}
+.pill.g{background:#eaf7ee;color:#2a8c52;border:1px solid #9adbb4}
+.pill.r{background:#fceaea;color:#c0392b;border:1px solid #f4a0a0}
+.pill.a{background:#fef9e7;color:#b7770d;border:1px solid #f9d97e}
+.km-g{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.km{background:#fff;border:1px solid #d8cce8;border-radius:7px;padding:9px 9px 7px;text-align:center}
+.km .kv{font-size:17px;font-weight:700;color:#6b4f7e}
+.km .kv.r{color:#c0392b}.km .kv.g{color:#2a8c52}.km .kv.b{color:#2a7ea0}
+.km .kl{font-size:10px;color:#9b6fa0;margin-top:1px}
+/* FOOTER */
+.footer{text-align:center;font-size:11px;color:#9b8aa0;border-top:1px solid #d8cce8;
+        padding:8px 0;background:#ede6f5;flex-shrink:0}
+/* GRID HELPERS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.clean-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-bottom:14px}
+.cg-item{background:#fff;border:1px solid #d8cce8;border-radius:7px;padding:9px 13px;
+         display:flex;justify-content:space-between;align-items:center}
+.cg-item .ci-l{color:#5a4060;font-size:12.5px}
+.cg-item .ci-v{font-weight:700;font-size:14px;color:#6b4f7e}
+.ci-v.r{color:#c0392b}.ci-v.g{color:#2a8c52}.ci-v.a{color:#d97706}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>&#9829; Heart Disease Dataset — Analysis Dashboard</h1>
+    <p>302 unique patients · target=0 = Disease · target=1 = No Disease · Python + Matplotlib</p>
+  </div>
+  <div class="topbar-badge">heart.csv · 302 rows · 14 features</div>
+</div>
+
+<div class="shell">
+<!-- ════ LEFT NAV ════ -->
+<nav class="nav-panel">
+  <div class="nav-logo">Navigation</div>
+  <div class="nav-item active"   onclick="go('data')">        <div class="nav-icon">&#128196;</div> The Data</div>
+  <div class="nav-item"          onclick="go('cleaning')">    <div class="nav-icon">&#10024;</div> Cleaning</div>
+  <div class="nav-item"          onclick="go('dist')">        <div class="nav-icon">&#128208;</div> Distribution</div>
+  <div class="nav-item"          onclick="go('stats')">       <div class="nav-icon">&#128202;</div> Statistics</div>
+  <div class="nav-item"          onclick="go('corr')">        <div class="nav-icon">&#128279;</div> Correlation</div>
+  <div class="nav-item"          onclick="go('charts')">      <div class="nav-icon">&#128200;</div> Key Charts</div>
+  <div class="nav-item"          onclick="go('model')">       <div class="nav-icon">&#129302;</div> Modelling</div>
+  <div class="nav-item"          onclick="go('insights')">    <div class="nav-icon">&#128161;</div> Insights</div>
+  <div class="nav-item"          onclick="go('conclusion')">  <div class="nav-icon">&#127919;</div> Conclusion</div>
+</nav>
+
+<!-- ════ CENTRE ════ -->
+<main class="centre-panel">
+
+<!-- ════ PAGE: THE DATA ════ -->
+<div class="page active" id="page-data">
+  <div class="sh">&#128196; Meet the Dataset</div>
+  <div class="sub">302 unique patient records for heart disease diagnosis. 13 clinical attributes + 1 target.
+  <strong>Correction applied:</strong> target=0 means Disease present; target=1 means No Disease.</div>
+  <div class="note-box">&#9888; <strong>Label correction:</strong> In this dataset <strong>target = 0 → Heart Disease</strong> and <strong>target = 1 → No Heart Disease</strong>. All charts, stats and findings use this corrected encoding.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> Imagine a cardiology clinic register. Each row is a patient — their age, blood pressure, cholesterol, ECG readings, how their heart responded to exercise. At the end of the row: a 0 (disease found) or 1 (no disease). That single digit is the question behind every number in this dashboard.</div>
+  <div class="leg">
+    <div class="lp"><div class="ld" style="background:#74b9d4"></div> Numerical</div>
+    <div class="lp"><div class="ld" style="background:#f4a26b"></div> Categorical</div>
+    <div class="lp"><div class="ld" style="background:#72c48e"></div> Target</div>
+  </div>
+  <div class="sec-lbl">14 Column Descriptions</div>
+  <div class="cc-grid">
+    <div class="cc num"><div class="cn">age</div><div class="ct">&#9679; Numerical</div><div class="cd">Patient age in years (29–77).</div></div>
+    <div class="cc cat"><div class="cn">sex</div><div class="ct">&#9679; Categorical</div><div class="cd">1=Male, 0=Female.</div></div>
+    <div class="cc cat"><div class="cn">cp</div><div class="ct">&#9679; Categorical</div><div class="cd">Chest pain: 0=Typical Angina, 1=Atypical, 2=Non-Anginal, 3=Asymptomatic.</div></div>
+    <div class="cc num"><div class="cn">trestbps</div><div class="ct">&#9679; Numerical</div><div class="cd">Resting blood pressure on admission (mmHg).</div></div>
+    <div class="cc num"><div class="cn">chol</div><div class="ct">&#9679; Numerical</div><div class="cd">Serum cholesterol (mg/dl). Values &gt;240 considered high.</div></div>
+    <div class="cc cat"><div class="cn">fbs</div><div class="ct">&#9679; Categorical</div><div class="cd">Fasting blood sugar &gt;120 mg/dl: 1=Yes, 0=No.</div></div>
+    <div class="cc cat"><div class="cn">restecg</div><div class="ct">&#9679; Categorical</div><div class="cd">Resting ECG: 0=Normal, 1=ST-T wave abnormality, 2=LV hypertrophy.</div></div>
+    <div class="cc num"><div class="cn">thalach</div><div class="ct">&#9679; Numerical</div><div class="cd">Max heart rate achieved during stress test (bpm).</div></div>
+    <div class="cc cat"><div class="cn">exang</div><div class="ct">&#9679; Categorical</div><div class="cd">Exercise-induced angina: 1=Yes, 0=No.</div></div>
+    <div class="cc num"><div class="cn">oldpeak</div><div class="ct">&#9679; Numerical</div><div class="cd">ST depression induced by exercise relative to rest.</div></div>
+    <div class="cc cat"><div class="cn">slope</div><div class="ct">&#9679; Categorical</div><div class="cd">ST segment slope: 0=Down, 1=Flat, 2=Up.</div></div>
+    <div class="cc cat"><div class="cn">ca</div><div class="ct">&#9679; Categorical</div><div class="cd">Major vessels coloured by fluoroscopy (0–3). ca=4 treated as missing, filled with mode=0.</div></div>
+    <div class="cc cat"><div class="cn">thal</div><div class="ct">&#9679; Categorical</div><div class="cd">Thalassemia: 1=Normal, 2=Fixed Defect, 3=Reversable Defect. thal=0 treated as missing, filled with mode=2.</div></div>
+    <div class="cc tgt"><div class="cn">target</div><div class="ct">&#9679; Target</div><div class="cd"><strong>0 = Heart Disease present</strong>, 1 = No Heart Disease.</div></div>
+  </div>
+  <div class="sec-lbl">Full Dataset — 302 Rows (7 visible · scroll to see all)</div>
+  <div class="tw"><div class="ts"><table id="t-data">
+    <thead><tr>
+      <th style="background:#555">#</th>
+      <th class="th-num">age</th><th class="th-cat">sex</th><th class="th-cat">cp</th>
+      <th class="th-num">trestbps</th><th class="th-num">chol</th><th class="th-cat">fbs</th>
+      <th class="th-cat">restecg</th><th class="th-num">thalach</th><th class="th-cat">exang</th>
+      <th class="th-num">oldpeak</th><th class="th-cat">slope</th><th class="th-cat">ca</th>
+      <th class="th-cat">thal</th><th class="th-tgt">target</th>
+    </tr></thead>
+    <tbody id="tb-data"></tbody>
+  </table></div><div class="scr-hint" id="data-hint">Loading…</div></div>
+</div>
+
+<!-- ════ PAGE: CLEANING ════ -->
+<div class="page" id="page-cleaning">
+  <div class="sh">&#10024; Data Cleaning</div>
+  <div class="sub">Every raw dataset needs inspection. Here is exactly what was found and fixed before any analysis.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> The original file had 1,025 rows — but 723 (70.5%) were exact duplicates. After deduplication we had 302 rows. Additionally, <strong>ca=4</strong> (4 rows) and <strong>thal=0</strong> (2 rows) are invalid codes per the UCI documentation. These 6 values were treated as missing and replaced with the column mode (ca mode=0, thal mode=2).</div>
+  <div class="sec-lbl">Before vs After</div>
+  <div class="phase-row">
+    <div class="pb bef"><h3>&#9888; Before Cleaning</h3>
+      <div class="pi"><span>Total rows</span><span>1,025</span></div>
+      <div class="pi"><span>Duplicate rows</span><span style="color:#c0392b">723</span></div>
+      <div class="pi"><span>Missing values (NaN)</span><span>0</span></div>
+      <div class="pi"><span>Invalid ca=4</span><span style="color:#d97706">4 cells</span></div>
+      <div class="pi"><span>Invalid thal=0</span><span style="color:#d97706">2 cells</span></div>
+    </div>
+    <div class="pb aft"><h3>&#10003; After Cleaning</h3>
+      <div class="pi"><span>Total rows</span><span style="color:#2a8c52">302</span></div>
+      <div class="pi"><span>Duplicate rows</span><span style="color:#2a8c52">0</span></div>
+      <div class="pi"><span>Missing values</span><span style="color:#2a8c52">0</span></div>
+      <div class="pi"><span>ca imputed with mode=0</span><span style="color:#2a8c52">4 cells fixed</span></div>
+      <div class="pi"><span>thal imputed with mode=2</span><span style="color:#2a8c52">2 cells fixed</span></div>
+    </div>
+  </div>
+  <div class="sec-lbl">Cleaning Steps</div>
+  <ul class="csl">
+    <li class="cs"><div class="csn wn">1</div><div><div class="csh">Duplicate Removal</div><div class="csp">Scanned all 1,025 rows across 14 columns. Found 723 exact duplicates (70.5%). All removed → 302 unique rows remain.</div><span class="badge wn">&#9888; 723 rows removed</span></div></li>
+    <li class="cs"><div class="csn wn">2</div><div><div class="csh">Invalid Code Imputation: ca=4</div><div class="csp">The UCI dataset codes ca as 0–3. Four rows had ca=4 (undocumented). These were set to NaN and filled with the column mode (mode_ca = 0).</div><span class="badge wn">4 cells replaced with 0</span></div></li>
+    <li class="cs"><div class="csn wn">3</div><div><div class="csh">Invalid Code Imputation: thal=0</div><div class="csp">Valid thal codes are 1–3. Two rows had thal=0. Set to NaN and filled with mode (mode_thal = 2 = Fixed Defect).</div><span class="badge wn">2 cells replaced with 2</span></div></li>
+    <li class="cs"><div class="csn ok">4</div><div><div class="csh">Missing Value Check</div><div class="csp">After imputation, zero NaN values remain across all 14 columns.</div><span class="badge ok">&#10003; 0 missing values</span></div></li>
+    <li class="cs"><div class="csn ok">5</div><div><div class="csh">Infinite Value Check</div><div class="csp">All numerical columns are finite. No ±∞ values found.</div><span class="badge ok">&#10003; 0 infinite values</span></div></li>
+    <li class="cs"><div class="csn info">6</div><div><div class="csh">Label Encoding Note</div><div class="csp"><strong>target=0 = Heart Disease present; target=1 = No Disease.</strong> This is the correct encoding per the UCI Heart Disease dataset documentation. All downstream analysis uses this interpretation.</div><span class="badge info">Label corrected</span></div></li>
+  </ul>
+  <div class="sec-lbl">Missing Values per Column (Post-Cleaning)</div>
+  <div class="mv-grid">
+    <div class="mvc"><span class="mcl">age</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">sex</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">cp</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">trestbps</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">chol</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">fbs</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">restecg</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">thalach</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">exang</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">oldpeak</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">slope</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">ca</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">thal</span><span class="mcv ok">0</span></div>
+    <div class="mvc"><span class="mcl">target</span><span class="mcv ok">0</span></div>
+  </div>
+  <div class="sec-lbl">Cleaned Dataset — All 302 Rows (7 visible · scroll)</div>
+  <div class="tw"><div class="ts"><table>
+    <thead><tr>
+      <th style="background:#555">#</th>
+      <th class="th-num">age</th><th class="th-cat">sex</th><th class="th-cat">cp</th>
+      <th class="th-num">trestbps</th><th class="th-num">chol</th><th class="th-cat">fbs</th>
+      <th class="th-cat">restecg</th><th class="th-num">thalach</th><th class="th-cat">exang</th>
+      <th class="th-num">oldpeak</th><th class="th-cat">slope</th><th class="th-cat">ca</th>
+      <th class="th-cat">thal</th><th class="th-tgt">target</th>
+    </tr></thead>
+    <tbody id="tb-clean"></tbody>
+  </table></div><div class="scr-hint">&#8593; Scroll to see all 302 cleaned rows &#8595;</div></div>
+</div>
+
+<!-- ════ PAGE: DISTRIBUTION ════ -->
+<div class="page" id="page-dist">
+  <div class="sh">&#128208; Data Distribution</div>
+  <div class="sub">Histograms show shape and frequency; box plots reveal median, spread and outliers — both split by disease status.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> Disease group (target=0) patients are <em>older</em> (avg 56.6 yrs), have <em>lower max heart rate</em> (139 bpm) and <em>higher ST depression</em> (1.59). These three variables visually separate the groups most clearly.</div>
+  <div class="card" style="margin-bottom:16px"><div class="ch">Numerical Columns — Histogram + Box Plot (Disease=red · No Disease=blue)</div><img id="img-dist" src="" alt="Distribution"></div>
+  <div class="card" style="margin-bottom:16px"><div class="ch">Categorical Columns — by Heart Disease Status</div><img id="img-catdist" src="" alt="Categorical dist"></div>
+  <div class="sec-lbl">Distribution Summary</div>
+  <div class="dsg">
+    <div class="dsc"><div class="dcn">age — Slight Left Skew</div><div class="dscr"><span>Mean</span><span>54.4 yrs</span></div><div class="dscr"><span>Disease avg</span><span>56.6 yrs</span></div><div class="dscr"><span>No-Disease avg</span><span>52.6 yrs</span></div><div class="dscr"><span>Skew</span><span><span class="skp neg">-0.20</span></span></div></div>
+    <div class="dsc"><div class="dcn">trestbps — Slight Right Skew</div><div class="dscr"><span>Mean</span><span>131.6 mmHg</span></div><div class="dscr"><span>Disease avg</span><span>134.4 mmHg</span></div><div class="dscr"><span>No-Disease avg</span><span>129.3 mmHg</span></div><div class="dscr"><span>Skew</span><span><span class="skp pos">+0.72</span></span></div></div>
+    <div class="dsc"><div class="dcn">chol — Right Skew</div><div class="dscr"><span>Mean</span><span>246.5 mg/dl</span></div><div class="dscr"><span>Disease avg</span><span>251.1 mg/dl</span></div><div class="dscr"><span>No-Disease avg</span><span>242.6 mg/dl</span></div><div class="dscr"><span>Skew</span><span><span class="skp pos">+1.15</span></span></div></div>
+    <div class="dsc"><div class="dcn">thalach — Left Skew</div><div class="dscr"><span>Mean</span><span>149.6 bpm</span></div><div class="dscr"><span>Disease avg</span><span>139.1 bpm</span></div><div class="dscr"><span>No-Disease avg</span><span>158.4 bpm</span></div><div class="dscr"><span>Skew</span><span><span class="skp neg">-0.53</span></span></div></div>
+    <div class="dsc"><div class="dcn">oldpeak — Heavy Right Skew</div><div class="dscr"><span>Mean</span><span>1.04</span></div><div class="dscr"><span>Disease avg</span><span>1.59</span></div><div class="dscr"><span>No-Disease avg</span><span>0.59</span></div><div class="dscr"><span>Skew</span><span><span class="skp pos">+1.27</span></span></div></div>
+  </div>
+  <div class="sec-lbl">Age Bands &amp; Risk Groups</div>
+  <div class="card" style="margin-bottom:16px"><div class="ch">Disease Rate (%) by Age Band — target=0=Disease</div><img id="img-agebands" src="" alt="Age bands"></div>
+  <table style="border-radius:9px;overflow:hidden;border:1px solid #ddd0ee;margin-bottom:0">
+    <thead><tr><th>Age Band</th><th>Total</th><th>Disease (target=0)</th><th>Disease Rate %</th><th>Risk Group</th></tr></thead>
+    <tbody>
+      <tr><td>&lt;40</td><td>15</td><td>4</td><td>26.7%</td><td><span class="pill g">Low</span></td></tr>
+      <tr><td>40–49</td><td>72</td><td>22</td><td>30.6%</td><td><span class="pill g">Low</span></td></tr>
+      <tr><td>50–59</td><td>125</td><td>60</td><td>48.0%</td><td><span class="pill a">Moderate</span></td></tr>
+      <tr><td>60–69</td><td>80</td><td>48</td><td>60.0%</td><td><span class="pill r">High</span></td></tr>
+      <tr><td>70+</td><td>10</td><td>4</td><td>40.0%</td><td><span class="pill a">Moderate (small n)</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ════ PAGE: STATISTICS ════ -->
+<div class="page" id="page-stats">
+  <div class="sh">&#128202; Statistics</div>
+  <div class="sub">Descriptive summary, group comparison, 95% confidence intervals, t-tests, chi-square, effect sizes, bootstrap and permutation tests.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> thalach and oldpeak show the largest effect sizes (Cohen's d ≈ ±0.93–0.95) — the strongest and most reliable group separators. Cholesterol, however, has a non-significant p-value (p=0.158), making it a statistical null result worth documenting.</div>
+
+  <div class="sec-lbl">Group Summary (Disease n=138 · No Disease n=164)</div>
+  <div class="tw" style="margin-bottom:18px"><table>
+    <thead><tr><th>Column</th><th>All Mean</th><th>Disease (0) Mean</th><th>No-Disease (1) Mean</th><th>95% CI (all)</th><th>t-stat</th><th>p-value</th><th>Cohen's d</th><th>Sig?</th></tr></thead>
+    <tbody>
+      <tr><td>age</td><td>54.42</td><td>56.60</td><td>52.59</td><td>[53.40, 55.44]</td><td>3.934</td><td>0.0001</td><td>0.454 (medium)</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>trestbps</td><td>131.6</td><td>134.4</td><td>129.3</td><td>[129.62, 133.58]</td><td>2.561</td><td>0.011</td><td>0.296 (small)</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>chol</td><td>246.5</td><td>251.1</td><td>242.6</td><td>[240.66, 252.34]</td><td>1.415</td><td>0.158</td><td>0.163 (small)</td><td><span class="pill r">No ★</span></td></tr>
+      <tr><td>thalach</td><td>149.6</td><td>139.1</td><td>158.4</td><td>[147.0, 152.2]</td><td>-8.015</td><td>&lt;0.001</td><td>-0.926 (large)</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>oldpeak</td><td>1.04</td><td>1.59</td><td>0.59</td><td>[0.91, 1.17]</td><td>8.229</td><td>&lt;0.001</td><td>0.951 (large)</td><td><span class="pill g">Yes</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note-box">★ <strong>Non-significant result:</strong> Cholesterol (chol) shows no statistically significant difference between disease and no-disease groups (p=0.158, Cohen's d=0.163). Despite popular belief, cholesterol alone is not a reliable discriminator in this dataset.</div>
+
+  <div class="sec-lbl">Chi-Square Test — Categorical Columns vs Target</div>
+  <div class="tw" style="margin-bottom:18px"><table>
+    <thead><tr><th>Column</th><th>Chi² p-value</th><th>Cramér's V</th><th>Effect</th><th>Significant?</th></tr></thead>
+    <tbody>
+      <tr><td>cp (chest pain)</td><td>&lt;0.001</td><td>0.518</td><td>Large</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>thal</td><td>&lt;0.001</td><td>0.527</td><td>Large</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>ca</td><td>&lt;0.001</td><td>0.494</td><td>Large</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>exang</td><td>&lt;0.001</td><td>0.429</td><td>Medium-Large</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>slope</td><td>&lt;0.001</td><td>0.394</td><td>Medium</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>sex</td><td>&lt;0.001</td><td>0.276</td><td>Small-Medium</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>restecg</td><td>0.008</td><td>0.179</td><td>Small</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>fbs (fasting blood sugar)</td><td>0.761</td><td>0.017</td><td>Negligible</td><td><span class="pill r">No ★</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note-box">★ <strong>Non-significant (categorical):</strong> Fasting blood sugar (fbs) has p=0.761 and Cramér's V=0.017 — essentially no association with heart disease in this dataset. Including it in a model would add noise, not signal.</div>
+
+  <div class="sec-lbl">Bootstrap 95% CI — Mean thalach in Disease Group</div>
+  <div class="g2">
+    <div class="dsc"><div class="dcn">Bootstrap (n=2000 resamples)</div>
+      <div class="dscr"><span>Observed mean (disease)</span><span>139.10 bpm</span></div>
+      <div class="dscr"><span>Bootstrap 95% CI</span><span>[135.26, 142.95]</span></div>
+      <div class="dscr"><span>Interpretation</span><span>95% confident true mean is 135–143 bpm</span></div>
+    </div>
+    <div class="dsc"><div class="dcn">Permutation Test — thalach Difference</div>
+      <div class="dscr"><span>Observed difference</span><span>-19.28 bpm</span></div>
+      <div class="dscr"><span>Permutation p-value</span><span>&lt;0.001 (5000 shuffles)</span></div>
+      <div class="dscr"><span>Interpretation</span><span>Difference is not due to chance</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE: CORRELATION ════ -->
+<div class="page" id="page-corr">
+  <div class="sh">&#128279; Correlation</div>
+  <div class="sub">Pearson and Spearman correlations with the target, top 10 correlated pairs, and Cramér's V for categorical features.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> thalach and oldpeak are the strongest numerical signals. thal and cp are the strongest categorical signals (Cramér's V ≈ 0.53). <strong>Correlation is not causation</strong> — a high max heart rate during a stress test does not cause the absence of disease; both reflect the same underlying cardiac condition.</div>
+  <div class="note-box">&#128204; <strong>Correlation ≠ Causation.</strong> These are statistical associations only. Reverse causation and confounding are possible. For example, disease patients may already be on medications that lower heart rate, explaining the lower thalach — not the other way around.</div>
+
+  <div class="sec-lbl">Pearson vs Spearman — Correlation with Target</div>
+  <div class="tw" style="margin-bottom:18px"><table>
+    <thead><tr><th>Column</th><th>Pearson r</th><th>Spearman ρ</th><th>Direction</th><th>Strength</th></tr></thead>
+    <tbody>
+      <tr><td>thalach (Max HR)</td><td>+0.420</td><td>+0.426</td><td>Positive → more HR = less disease</td><td>Moderate</td></tr>
+      <tr><td>oldpeak (ST Dep.)</td><td>-0.429</td><td>-0.420</td><td>Negative → more depression = more disease</td><td>Moderate</td></tr>
+      <tr><td>age</td><td>-0.221</td><td>-0.235</td><td>Negative → older = more disease</td><td>Weak</td></tr>
+      <tr><td>trestbps</td><td>-0.146</td><td>-0.123</td><td>Negative → higher BP = more disease</td><td>Very Weak</td></tr>
+      <tr><td>chol</td><td>-0.081</td><td>-0.117</td><td>Negative → weak, inconsistent</td><td>Negligible</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="sec-lbl">Top 10 Correlated Pairs</div>
+  <div class="card" style="margin-bottom:16px"><div class="ch">Top 10 Correlated Variable Pairs (Pearson r)</div><img id="img-toppairs" src="" alt="Top pairs"></div>
+  <div class="tw" style="margin-bottom:18px"><table>
+    <thead><tr><th>Pair</th><th>Pearson r</th><th>p-value</th><th>Sig?</th></tr></thead>
+    <tbody>
+      <tr><td>oldpeak ↔ target</td><td>-0.429</td><td>&lt;0.001</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>thalach ↔ target</td><td>+0.420</td><td>&lt;0.001</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>age ↔ thalach</td><td>-0.395</td><td>&lt;0.001</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>thalach ↔ oldpeak</td><td>-0.342</td><td>&lt;0.001</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>age ↔ trestbps</td><td>+0.283</td><td>&lt;0.001</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>age ↔ target</td><td>-0.221</td><td>0.0001</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>age ↔ chol</td><td>+0.207</td><td>0.0003</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>age ↔ oldpeak</td><td>+0.206</td><td>0.0003</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>trestbps ↔ oldpeak</td><td>+0.195</td><td>0.0007</td><td><span class="pill g">Yes</span></td></tr>
+      <tr><td>trestbps ↔ target</td><td>-0.146</td><td>0.011</td><td><span class="pill g">Yes</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="sec-lbl">Cramér's V — Categorical Features vs Target</div>
+  <div class="tw" style="margin-bottom:16px"><table>
+    <thead><tr><th>Feature</th><th>Cramér's V</th><th>p-value</th><th>Strength</th></tr></thead>
+    <tbody>
+      <tr><td>thal</td><td>0.527</td><td>&lt;0.001</td><td><span class="pill r">Large</span></td></tr>
+      <tr><td>cp</td><td>0.518</td><td>&lt;0.001</td><td><span class="pill r">Large</span></td></tr>
+      <tr><td>ca</td><td>0.494</td><td>&lt;0.001</td><td><span class="pill r">Large</span></td></tr>
+      <tr><td>exang</td><td>0.429</td><td>&lt;0.001</td><td><span class="pill a">Medium-Large</span></td></tr>
+      <tr><td>slope</td><td>0.394</td><td>&lt;0.001</td><td><span class="pill a">Medium</span></td></tr>
+      <tr><td>sex</td><td>0.276</td><td>&lt;0.001</td><td><span class="pill a">Small-Medium</span></td></tr>
+      <tr><td>restecg</td><td>0.179</td><td>0.008</td><td><span class="pill b">Small</span></td></tr>
+      <tr><td>fbs</td><td>0.017</td><td>0.761</td><td><span class="pill g">Negligible (NS)</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="card"><div class="ch">Pearson Correlation Heatmap</div><img id="img-corr" src="" alt="Correlation heatmap"></div>
+</div>
+
+<!-- ════ PAGE: KEY CHARTS ════ -->
+<div class="page" id="page-charts">
+  <div class="sh">&#128200; Key Charts</div>
+  <div class="sub">Charts generated by Python (matplotlib) on the cleaned, corrected dataset. Red = Disease (target=0) · Blue = No Disease (target=1).</div>
+  <div class="story">&#128218; <strong>The Story:</strong> The scatter shows no-disease patients (blue) clustering at higher max heart rates across all ages. The chest pain chart shows asymptomatic patients (cp=3) have the highest disease count — a known clinical paradox. Disease patients have notably higher ST depression (oldpeak box).</div>
+  <div class="cg">
+    <div class="card"><div class="ch">Age Distribution — Disease vs No Disease</div><img id="img-agedist" src="" alt="Age dist"></div>
+    <div class="card"><div class="ch">Chest Pain Type vs Disease Status</div><img id="img-cp" src="" alt="CP chart"></div>
+    <div class="card"><div class="ch">Cholesterol Box Plot</div><img id="img-chol" src="" alt="Chol box"></div>
+    <div class="card"><div class="ch">Age vs Max Heart Rate (Scatter)</div><img id="img-scatter" src="" alt="Scatter"></div>
+  </div>
+</div>
+
+<!-- ════ PAGE: MODELLING ════ -->
+<div class="page" id="page-model">
+  <div class="sh">&#129302; Logistic Regression Model</div>
+  <div class="sub">A simple logistic regression trained on 4 standardised features to predict heart disease (target=0). No external library — built from scratch using gradient descent.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> Using only 4 features (thalach, oldpeak, age, cp) the model achieves 78.2% accuracy. The largest positive coefficient is cp (+0.93 → asymptomatic chest pain strongly predicts no disease... or rather strongly associates with disease direction after label correction). oldpeak has the largest negative coefficient (-0.98 → higher ST depression pushes toward disease prediction).</div>
+
+  <div class="sec-lbl">Model Performance</div>
+  <div class="g3" style="margin-bottom:18px">
+    <div class="dsc"><div class="dcn">Accuracy</div><div class="dscr"><span>Correct predictions</span><span style="color:#2a8c52;font-weight:700;font-size:17px">78.2%</span></div><div class="dscr"><span>236/302 correct</span><span></span></div></div>
+    <div class="dsc"><div class="dcn">Precision</div><div class="dscr"><span>When predicted healthy</span><span style="font-weight:700">0.772</span></div><div class="dscr"><span>Correctly healthy</span><span>77.2% of the time</span></div></div>
+    <div class="dsc"><div class="dcn">Recall</div><div class="dscr"><span>Catching all healthy</span><span style="font-weight:700">0.848</span></div><div class="dscr"><span>Correctly identified</span><span>84.8% of healthy</span></div></div>
+    <div class="dsc"><div class="dcn">F1 Score</div><div class="dscr"><span>Harmonic mean P&amp;R</span><span style="font-weight:700">0.808</span></div></div>
+    <div class="dsc"><div class="dcn">Features Used</div><div class="dscr"><span>thalach, oldpeak</span><span></span></div><div class="dscr"><span>age, cp</span><span>standardised</span></div></div>
+    <div class="dsc"><div class="dcn">Method</div><div class="dscr"><span>Gradient descent</span><span>lr=0.5</span></div><div class="dscr"><span>2000 iterations</span><span></span></div></div>
+  </div>
+
+  <div class="sec-lbl">Confusion Matrix</div>
+  <div class="card" style="margin-bottom:16px;max-width:400px"><div class="ch">Confusion Matrix — Accuracy 78.2%</div><img id="img-cm" src="" alt="Confusion matrix"></div>
+  <div class="tw" style="margin-bottom:18px"><table>
+    <thead><tr><th></th><th>Predicted Disease (0)</th><th>Predicted Healthy (1)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Actual Disease (0)</strong></td><td style="background:#fceaea;font-weight:700;color:#c0392b">97 (TN)</td><td style="background:#fff3cd;color:#856404">41 (FP)</td></tr>
+      <tr><td><strong>Actual Healthy (1)</strong></td><td style="background:#fff3cd;color:#856404">25 (FN)</td><td style="background:#eaf7ee;font-weight:700;color:#2a8c52">139 (TP)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note-box">The model misses 41 disease patients (false positives — predicted healthy but actually had disease). In a clinical setting these false negatives on disease are dangerous. A higher recall for the disease class would require a lower decision threshold.</div>
+
+  <div class="sec-lbl">Feature Coefficients</div>
+  <div class="card"><div class="ch">Logistic Regression Coefficients (standardised)</div><img id="img-lrcoef" src="" alt="LR coefs"></div>
+  <div class="tw" style="margin-top:14px"><table>
+    <thead><tr><th>Feature</th><th>Coefficient</th><th>Direction</th><th>Interpretation</th></tr></thead>
+    <tbody>
+      <tr><td>cp (chest pain)</td><td>+0.9345</td><td>→ No Disease</td><td>Higher cp type (asymptomatic) associated with no disease prediction</td></tr>
+      <tr><td>thalach (max HR)</td><td>+0.5221</td><td>→ No Disease</td><td>Higher max heart rate associated with no disease</td></tr>
+      <tr><td>age</td><td>-0.1913</td><td>→ Disease</td><td>Older age weakly pushes toward disease</td></tr>
+      <tr><td>oldpeak (ST dep.)</td><td>-0.9849</td><td>→ Disease</td><td>Higher ST depression strongly associated with disease</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<!-- ════ PAGE: INSIGHTS ════ -->
+<div class="page" id="page-insights">
+  <div class="sh">&#128161; 5 Ranked Insights</div>
+  <div class="sub">Evidence-backed, ranked by effect size and statistical strength. Each finding includes the supporting chart, metric, and "so what" for the analyst or clinician.</div>
+  <div class="story">&#128218; <strong>The Story:</strong> These five findings are not opinions — each is backed by a p-value &lt;0.001, an effect size, and a chart. They form the core narrative of this dataset.</div>
+
+  <div class="rank-row"><div class="rank">1</div><div class="rank-body">
+    <h4>ST Depression (oldpeak) — Strongest Overall Predictor (Cohen's d = 0.95)</h4>
+    <p>Disease patients have mean oldpeak of <strong>1.59</strong> vs <strong>0.59</strong> for healthy patients. t-test: p&lt;0.001. Permutation test confirms p&lt;0.001 (5,000 shuffles). Cramér's V for slope (which captures oldpeak direction) = 0.394. The logistic regression gives oldpeak the largest negative coefficient (-0.98).</p>
+    <p class="sw">&#128204; So what: ST depression is the single most reliable numerical signal for disease. Any screening model should include it.</p>
+  </div></div>
+
+  <div class="rank-row"><div class="rank">2</div><div class="rank-body">
+    <h4>Max Heart Rate (thalach) — Strongest Positive Signal (Cohen's d = -0.93)</h4>
+    <p>Disease patients achieve <strong>139.1 bpm</strong> vs <strong>158.4 bpm</strong> for healthy. t-test: p&lt;0.001. Bootstrap 95% CI for disease group mean: [135.3, 143.0]. Pearson r with target = +0.42.</p>
+    <p class="sw">&#128204; So what: Patients who cannot achieve a high max heart rate under stress are more likely to have disease. thalach is the best single numerical separator in this dataset.</p>
+  </div></div>
+
+  <div class="rank-row"><div class="rank">3</div><div class="rank-body">
+    <h4>Chest Pain Type &amp; Thalassemia — Strongest Categorical Signals (Cramér's V ≈ 0.52–0.53)</h4>
+    <p>cp and thal have the highest Cramér's V of all features (0.518 and 0.527, both p&lt;0.001). Asymptomatic chest pain (cp=3) accounts for the majority of disease cases — counterintuitive clinically but well-documented in stress-test datasets.</p>
+    <p class="sw">&#128204; So what: Chest pain type and thalassemia status are the most informative categorical features for classification. Any predictive model should encode these carefully.</p>
+  </div></div>
+
+  <div class="rank-row"><div class="rank">4</div><div class="rank-body">
+    <h4>Age Increases Disease Risk — Peak in 60–69 Age Band</h4>
+    <p>Disease rate rises from 26.7% (&lt;40) to <strong>60.0%</strong> in the 60–69 band. t-test for age: p=0.0001, Cohen's d=0.454 (medium). Average age in disease group is 56.6 vs 52.6 for healthy.</p>
+    <p class="sw">&#128204; So what: The 60–69 age group has a 60% disease rate — this population should receive priority screening. The &lt;40 group at 26.7% still warrants attention, suggesting disease is not solely age-driven.</p>
+  </div></div>
+
+  <div class="rank-row"><div class="rank">5</div><div class="rank-body">
+    <h4>Cholesterol is NOT a Significant Discriminator (p=0.158)</h4>
+    <p>Despite public perception, chol shows no statistically significant difference between groups (t-test p=0.158, Cohen's d=0.163). The logistic model excludes it entirely from the top-4 features. fbs is similarly non-significant (chi² p=0.761).</p>
+    <p class="sw">&#128204; So what: Do not over-rely on cholesterol or fasting blood sugar alone for heart disease risk. The ECG-based features (thalach, oldpeak, slope) carry far more signal in this dataset.</p>
+  </div></div>
+</div>
+
+<!-- ════ PAGE: CONCLUSION ════ -->
+<div class="page" id="page-conclusion">
+  <div class="sh">&#127919; Conclusion, Limitations &amp; Next Steps</div>
+  <div class="sub">A summary of what this analysis found, what it cannot claim, and what should be done next.</div>
+
+  <div class="sec-lbl">Conclusion</div>
+  <div class="story">
+    Analysis of 302 unique patient records reveals that <strong>heart disease (target=0) is present in 138 patients (45.7%)</strong>.
+    The most powerful predictors are <strong>ST depression (oldpeak)</strong> and <strong>maximum heart rate (thalach)</strong>,
+    both with large effect sizes (Cohen's d ≈ 0.93–0.95). Among categorical variables,
+    <strong>thalassemia type (thal)</strong> and <strong>chest pain type (cp)</strong> show the strongest association (Cramér's V ≈ 0.52–0.53).
+    A simple 4-feature logistic regression achieves <strong>78.2% accuracy</strong> (F1=0.808), confirming
+    that these variables carry genuine predictive power. Cholesterol and fasting blood sugar —
+    commonly assumed to be key risk factors — are <strong>not statistically significant</strong> in this dataset.
+  </div>
+
+  <div class="sec-lbl">5 Ranked Insights (Summary)</div>
+  <div class="ig">
+    <div class="ic r"><h4>&#35; 1 — Oldpeak (Cohen's d=0.95)</h4><p>Disease group has 2.7× higher ST depression. Strongest numerical predictor.</p></div>
+    <div class="ic r"><h4>&#35; 2 — thalach (Cohen's d=-0.93)</h4><p>Disease patients achieve 19 fewer bpm. Bootstrap CI confirms [135.3, 143.0].</p></div>
+    <div class="ic a"><h4>&#35; 3 — cp &amp; thal (V≈0.52)</h4><p>Strongest categorical signals. Asymptomatic CP paradoxically highest disease group.</p></div>
+    <div class="ic a"><h4>&#35; 4 — Age (60–69 = 60% rate)</h4><p>Age matters but isn't destiny. Under-40s still have 26.7% disease rate.</p></div>
+    <div class="ic g"><h4>&#35; 5 — Cholesterol NOT significant (p=0.158)</h4><p>Do not use chol or fbs alone for screening. ECG features dominate.</p></div>
+  </div>
+
+  <div class="sec-lbl">Limitations</div>
+  <ul style="font-size:12.5px;color:#4a3060;line-height:1.9;padding-left:20px;margin-bottom:18px">
+    <li><strong>Small sample:</strong> Only 302 unique rows after deduplication — results may not generalise to larger populations.</li>
+    <li><strong>Heavy duplication:</strong> 723 of 1,025 rows were duplicates (70.5%). The original source data quality must be investigated before publication.</li>
+    <li><strong>No temporal data:</strong> This is a cross-sectional snapshot; no longitudinal follow-up is available.</li>
+    <li><strong>No external validation:</strong> The logistic regression was trained and evaluated on the same dataset (no train/test split), so accuracy figures are optimistic.</li>
+    <li><strong>Missing context:</strong> Patient demographics beyond age and sex (ethnicity, medication, comorbidities) are absent, limiting clinical interpretation.</li>
+    <li><strong>Correlation ≠ Causation:</strong> All findings are associative. No causal mechanism is established here.</li>
+  </ul>
+
+  <div class="sec-lbl">Next Steps</div>
+  <ul style="font-size:12.5px;color:#4a3060;line-height:1.9;padding-left:20px;margin-bottom:18px">
+    <li>Obtain the original un-duplicated dataset from UCI and re-run the full analysis.</li>
+    <li>Apply a proper train/test split (80/20) and cross-validation before reporting model accuracy.</li>
+    <li>Test tree-based models (Random Forest, XGBoost) which handle the mixed numerical/categorical features better.</li>
+    <li>Investigate the 41 false positives — are they a specific age group or clinical subtype?</li>
+    <li>Lower the classification threshold from 0.5 to 0.4 to increase recall for the disease class (fewer missed cases).</li>
+  </ul>
+
+  <div class="sec-lbl">2 Recommendations</div>
+  <div class="rank-row"><div class="rank">R1</div><div class="rank-body">
+    <h4>Prioritise ECG-based features in any screening protocol</h4>
+    <p>thalach, oldpeak, slope and exang — all ECG-derived — collectively account for the strongest predictors. Any clinical decision support tool should weight these above cholesterol or blood pressure alone.</p>
+  </div></div>
+  <div class="rank-row"><div class="rank">R2</div><div class="rank-body">
+    <h4>Focus resources on the 60–69 age group</h4>
+    <p>With a 60% disease rate in this cohort, patients aged 60–69 represent the highest-yield population for proactive cardiac screening. A targeted stress-test programme for this group would likely improve early detection rates.</p>
+  </div></div>
+</div>
+
+</main><!-- /centre -->
+
+<!-- ════ RIGHT PANEL ════ -->
+<aside class="right-panel" id="right-panel"></aside>
+
+</div><!-- /shell -->
+<div class="footer">Heart Disease Dataset Analysis — Python (pandas · scipy · matplotlib) + HTML/JS &nbsp;|&nbsp; Made with IBM Bob</div>
+
+<script>
+// ════ EMBED 302 ROWS ════
+const ROWS = [{"age":52,"sex":1,"cp":0,"trestbps":125,"chol":212,"fbs":0,"restecg":1,"thalach":168,"exang":0,"oldpeak":1.0,"slope":2,"ca":2,"thal":3,"target":0},{"age":53,"sex":1,"cp":0,"trestbps":140,"chol":203,"fbs":1,"restecg":0,"thalach":155,"exang":1,"oldpeak":3.1,"slope":0,"ca":0,"thal":3,"target":0},{"age":70,"sex":1,"cp":0,"trestbps":145,"chol":174,"fbs":0,"restecg":1,"thalach":125,"exang":1,"oldpeak":2.6,"slope":0,"ca":0,"thal":3,"target":0},{"age":61,"sex":1,"cp":0,"trestbps":148,"chol":203,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":62,"sex":0,"cp":0,"trestbps":138,"chol":294,"fbs":1,"restecg":1,"thalach":106,"exang":0,"oldpeak":1.9,"slope":1,"ca":3,"thal":2,"target":0},{"age":58,"sex":0,"cp":0,"trestbps":100,"chol":248,"fbs":0,"restecg":0,"thalach":122,"exang":0,"oldpeak":1.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":58,"sex":1,"cp":0,"trestbps":114,"chol":318,"fbs":0,"restecg":2,"thalach":140,"exang":0,"oldpeak":4.4,"slope":0,"ca":3,"thal":1,"target":0},{"age":55,"sex":1,"cp":0,"trestbps":160,"chol":289,"fbs":0,"restecg":0,"thalach":145,"exang":1,"oldpeak":0.8,"slope":1,"ca":1,"thal":3,"target":0},{"age":46,"sex":1,"cp":0,"trestbps":120,"chol":249,"fbs":0,"restecg":0,"thalach":144,"exang":0,"oldpeak":0.8,"slope":2,"ca":0,"thal":3,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":122,"chol":286,"fbs":0,"restecg":0,"thalach":116,"exang":1,"oldpeak":3.2,"slope":1,"ca":2,"thal":2,"target":0},{"age":71,"sex":0,"cp":0,"trestbps":112,"chol":149,"fbs":0,"restecg":1,"thalach":125,"exang":0,"oldpeak":1.6,"slope":1,"ca":0,"thal":2,"target":1},{"age":43,"sex":0,"cp":0,"trestbps":132,"chol":341,"fbs":1,"restecg":0,"thalach":136,"exang":1,"oldpeak":3.0,"slope":1,"ca":0,"thal":3,"target":0},{"age":34,"sex":1,"cp":1,"trestbps":118,"chol":182,"fbs":0,"restecg":0,"thalach":174,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":51,"sex":1,"cp":0,"trestbps":140,"chol":299,"fbs":0,"restecg":1,"thalach":173,"exang":1,"oldpeak":1.6,"slope":2,"ca":0,"thal":3,"target":1},{"age":52,"sex":1,"cp":0,"trestbps":128,"chol":255,"fbs":0,"restecg":1,"thalach":161,"exang":1,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":34,"sex":0,"cp":1,"trestbps":118,"chol":210,"fbs":0,"restecg":1,"thalach":192,"exang":0,"oldpeak":0.7,"slope":2,"ca":0,"thal":2,"target":1},{"age":51,"sex":1,"cp":0,"trestbps":100,"chol":222,"fbs":0,"restecg":1,"thalach":143,"exang":1,"oldpeak":1.2,"slope":1,"ca":0,"thal":3,"target":1},{"age":46,"sex":0,"cp":2,"trestbps":105,"chol":204,"fbs":0,"restecg":1,"thalach":172,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":0,"trestbps":178,"chol":270,"fbs":0,"restecg":0,"thalach":145,"exang":0,"oldpeak":4.2,"slope":0,"ca":0,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":125,"chol":258,"fbs":0,"restecg":0,"thalach":141,"exang":1,"oldpeak":2.8,"slope":1,"ca":1,"thal":3,"target":0},{"age":47,"sex":1,"cp":0,"trestbps":110,"chol":275,"fbs":0,"restecg":0,"thalach":118,"exang":1,"oldpeak":1.0,"slope":1,"ca":1,"thal":2,"target":0},{"age":50,"sex":0,"cp":0,"trestbps":110,"chol":254,"fbs":0,"restecg":0,"thalach":159,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":110,"chol":206,"fbs":0,"restecg":0,"thalach":108,"exang":1,"oldpeak":0.0,"slope":1,"ca":1,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":140,"chol":239,"fbs":0,"restecg":1,"thalach":160,"exang":0,"oldpeak":1.2,"slope":2,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":0,"trestbps":135,"chol":234,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.5,"slope":1,"ca":0,"thal":3,"target":1},{"age":46,"sex":1,"cp":0,"trestbps":117,"chol":230,"fbs":1,"restecg":1,"thalach":152,"exang":0,"oldpeak":3.2,"slope":1,"ca":0,"thal":3,"target":0},{"age":65,"sex":0,"cp":0,"trestbps":155,"chol":269,"fbs":0,"restecg":1,"thalach":148,"exang":0,"oldpeak":0.8,"slope":2,"ca":0,"thal":2,"target":1},{"age":67,"sex":1,"cp":0,"trestbps":125,"chol":254,"fbs":1,"restecg":1,"thalach":163,"exang":0,"oldpeak":0.2,"slope":1,"ca":2,"thal":3,"target":0},{"age":62,"sex":1,"cp":2,"trestbps":130,"chol":231,"fbs":0,"restecg":1,"thalach":146,"exang":0,"oldpeak":1.8,"slope":1,"ca":3,"thal":3,"target":0},{"age":65,"sex":1,"cp":0,"trestbps":110,"chol":248,"fbs":0,"restecg":2,"thalach":158,"exang":0,"oldpeak":0.6,"slope":2,"ca":2,"thal":1,"target":0},{"age":47,"sex":1,"cp":2,"trestbps":130,"chol":253,"fbs":0,"restecg":1,"thalach":179,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":52,"sex":1,"cp":1,"trestbps":134,"chol":201,"fbs":0,"restecg":1,"thalach":158,"exang":0,"oldpeak":0.8,"slope":2,"ca":1,"thal":2,"target":1},{"age":56,"sex":1,"cp":1,"trestbps":120,"chol":236,"fbs":0,"restecg":1,"thalach":178,"exang":0,"oldpeak":0.8,"slope":2,"ca":0,"thal":2,"target":1},{"age":43,"sex":1,"cp":0,"trestbps":150,"chol":247,"fbs":0,"restecg":1,"thalach":171,"exang":0,"oldpeak":1.5,"slope":2,"ca":0,"thal":2,"target":1},{"age":56,"sex":0,"cp":0,"trestbps":134,"chol":409,"fbs":0,"restecg":2,"thalach":150,"exang":1,"oldpeak":1.9,"slope":1,"ca":2,"thal":3,"target":0},{"age":35,"sex":1,"cp":1,"trestbps":122,"chol":192,"fbs":0,"restecg":1,"thalach":174,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":57,"sex":0,"cp":0,"trestbps":140,"chol":241,"fbs":0,"restecg":1,"thalach":123,"exang":1,"oldpeak":0.2,"slope":1,"ca":0,"thal":3,"target":1},{"age":63,"sex":1,"cp":0,"trestbps":130,"chol":254,"fbs":0,"restecg":0,"thalach":147,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":3,"target":0},{"age":48,"sex":1,"cp":1,"trestbps":110,"chol":229,"fbs":0,"restecg":1,"thalach":168,"exang":0,"oldpeak":1.0,"slope":0,"ca":0,"thal":3,"target":1},{"age":56,"sex":0,"cp":1,"trestbps":140,"chol":294,"fbs":0,"restecg":2,"thalach":153,"exang":0,"oldpeak":1.3,"slope":1,"ca":0,"thal":2,"target":1},{"age":66,"sex":1,"cp":0,"trestbps":160,"chol":228,"fbs":0,"restecg":2,"thalach":138,"exang":0,"oldpeak":2.3,"slope":2,"ca":0,"thal":1,"target":1},{"age":51,"sex":1,"cp":0,"trestbps":125,"chol":213,"fbs":0,"restecg":0,"thalach":125,"exang":1,"oldpeak":1.4,"slope":2,"ca":1,"thal":2,"target":0},{"age":53,"sex":1,"cp":0,"trestbps":130,"chol":197,"fbs":1,"restecg":0,"thalach":152,"exang":0,"oldpeak":1.2,"slope":0,"ca":0,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":132,"chol":353,"fbs":0,"restecg":1,"thalach":132,"exang":1,"oldpeak":1.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":61,"sex":1,"cp":3,"trestbps":150,"chol":243,"fbs":1,"restecg":1,"thalach":137,"exang":1,"oldpeak":1.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":0,"trestbps":164,"chol":176,"fbs":1,"restecg":2,"thalach":90,"exang":0,"oldpeak":1.0,"slope":1,"ca":2,"thal":1,"target":0},{"age":57,"sex":0,"cp":1,"trestbps":130,"chol":236,"fbs":0,"restecg":2,"thalach":174,"exang":0,"oldpeak":0.0,"slope":1,"ca":1,"thal":2,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":130,"chol":330,"fbs":0,"restecg":0,"thalach":169,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":283,"fbs":1,"restecg":2,"thalach":103,"exang":1,"oldpeak":1.6,"slope":0,"ca":0,"thal":3,"target":0},{"age":58,"sex":1,"cp":0,"trestbps":128,"chol":259,"fbs":0,"restecg":0,"thalach":130,"exang":1,"oldpeak":3.0,"slope":1,"ca":2,"thal":3,"target":0},{"age":54,"sex":1,"cp":0,"trestbps":124,"chol":266,"fbs":0,"restecg":2,"thalach":109,"exang":1,"oldpeak":2.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":49,"sex":1,"cp":1,"trestbps":120,"chol":188,"fbs":0,"restecg":1,"thalach":139,"exang":0,"oldpeak":2.0,"slope":1,"ca":3,"thal":3,"target":0},{"age":48,"sex":0,"cp":2,"trestbps":130,"chol":275,"fbs":0,"restecg":1,"thalach":139,"exang":0,"oldpeak":0.2,"slope":2,"ca":0,"thal":2,"target":1},{"age":56,"sex":0,"cp":1,"trestbps":130,"chol":256,"fbs":1,"restecg":2,"thalach":142,"exang":1,"oldpeak":0.6,"slope":1,"ca":1,"thal":2,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":130,"chol":186,"fbs":1,"restecg":2,"thalach":140,"exang":1,"oldpeak":0.5,"slope":2,"ca":3,"thal":3,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":150,"chol":276,"fbs":0,"restecg":2,"thalach":112,"exang":1,"oldpeak":0.6,"slope":1,"ca":1,"thal":1,"target":0},{"age":54,"sex":1,"cp":0,"trestbps":150,"chol":195,"fbs":0,"restecg":1,"thalach":122,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":35,"sex":0,"cp":0,"trestbps":138,"chol":183,"fbs":0,"restecg":1,"thalach":182,"exang":0,"oldpeak":1.4,"slope":2,"ca":0,"thal":2,"target":1},{"age":45,"sex":0,"cp":2,"trestbps":130,"chol":234,"fbs":0,"restecg":2,"thalach":175,"exang":0,"oldpeak":0.6,"slope":1,"ca":0,"thal":2,"target":1},{"age":66,"sex":0,"cp":0,"trestbps":178,"chol":228,"fbs":1,"restecg":1,"thalach":165,"exang":1,"oldpeak":1.0,"slope":1,"ca":2,"thal":3,"target":0},{"age":53,"sex":0,"cp":0,"trestbps":130,"chol":264,"fbs":0,"restecg":0,"thalach":143,"exang":0,"oldpeak":0.4,"slope":1,"ca":0,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":125,"chol":273,"fbs":0,"restecg":0,"thalach":152,"exang":0,"oldpeak":0.5,"slope":0,"ca":1,"thal":2,"target":0},{"age":46,"sex":1,"cp":0,"trestbps":138,"chol":243,"fbs":0,"restecg":2,"thalach":152,"exang":1,"oldpeak":0.0,"slope":1,"ca":0,"thal":3,"target":1},{"age":43,"sex":1,"cp":3,"trestbps":120,"chol":177,"fbs":0,"restecg":2,"thalach":120,"exang":1,"oldpeak":2.5,"slope":1,"ca":0,"thal":3,"target":0},{"age":55,"sex":0,"cp":1,"trestbps":135,"chol":250,"fbs":0,"restecg":2,"thalach":161,"exang":0,"oldpeak":1.4,"slope":1,"ca":0,"thal":2,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":134,"chol":234,"fbs":0,"restecg":1,"thalach":145,"exang":0,"oldpeak":2.6,"slope":1,"ca":2,"thal":3,"target":0},{"age":52,"sex":1,"cp":0,"trestbps":108,"chol":233,"fbs":1,"restecg":1,"thalach":147,"exang":0,"oldpeak":0.1,"slope":2,"ca":3,"thal":3,"target":0},{"age":50,"sex":1,"cp":0,"trestbps":129,"chol":196,"fbs":0,"restecg":1,"thalach":163,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":51,"sex":0,"cp":2,"trestbps":130,"chol":305,"fbs":0,"restecg":1,"thalach":142,"exang":1,"oldpeak":1.2,"slope":1,"ca":0,"thal":2,"target":0},{"age":65,"sex":1,"cp":3,"trestbps":138,"chol":282,"fbs":1,"restecg":2,"thalach":174,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":2,"target":1},{"age":53,"sex":1,"cp":0,"trestbps":123,"chol":282,"fbs":0,"restecg":1,"thalach":95,"exang":1,"oldpeak":2.0,"slope":1,"ca":2,"thal":3,"target":0},{"age":41,"sex":0,"cp":1,"trestbps":105,"chol":198,"fbs":0,"restecg":1,"thalach":168,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":2,"target":1},{"age":62,"sex":1,"cp":0,"trestbps":120,"chol":267,"fbs":0,"restecg":1,"thalach":99,"exang":1,"oldpeak":1.8,"slope":1,"ca":2,"thal":3,"target":0},{"age":51,"sex":1,"cp":0,"trestbps":130,"chol":179,"fbs":0,"restecg":0,"thalach":100,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":140,"chol":217,"fbs":0,"restecg":1,"thalach":111,"exang":1,"oldpeak":5.6,"slope":0,"ca":0,"thal":3,"target":0},{"age":49,"sex":0,"cp":1,"trestbps":130,"chol":269,"fbs":0,"restecg":1,"thalach":163,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":62,"sex":1,"cp":1,"trestbps":128,"chol":208,"fbs":1,"restecg":0,"thalach":140,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":54,"sex":0,"cp":1,"trestbps":160,"chol":201,"fbs":0,"restecg":1,"thalach":163,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":2,"target":1},{"age":46,"sex":1,"cp":0,"trestbps":140,"chol":272,"fbs":1,"restecg":2,"thalach":175,"exang":0,"oldpeak":2.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":120,"chol":188,"fbs":0,"restecg":1,"thalach":113,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":3,"target":0},{"age":58,"sex":1,"cp":2,"trestbps":125,"chol":300,"fbs":0,"restecg":2,"thalach":171,"exang":0,"oldpeak":0.0,"slope":2,"ca":2,"thal":3,"target":1},{"age":62,"sex":0,"cp":0,"trestbps":140,"chol":268,"fbs":0,"restecg":2,"thalach":160,"exang":0,"oldpeak":3.6,"slope":0,"ca":2,"thal":2,"target":0},{"age":50,"sex":1,"cp":0,"trestbps":140,"chol":341,"fbs":0,"restecg":1,"thalach":163,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":53,"sex":1,"cp":0,"trestbps":140,"chol":203,"fbs":1,"restecg":0,"thalach":155,"exang":1,"oldpeak":3.1,"slope":0,"ca":0,"thal":3,"target":0},{"age":64,"sex":1,"cp":0,"trestbps":110,"chol":211,"fbs":0,"restecg":2,"thalach":144,"exang":1,"oldpeak":1.8,"slope":1,"ca":0,"thal":2,"target":1},{"age":57,"sex":1,"cp":0,"trestbps":140,"chol":192,"fbs":0,"restecg":1,"thalach":148,"exang":0,"oldpeak":0.4,"slope":1,"ca":0,"thal":1,"target":1},{"age":52,"sex":1,"cp":0,"trestbps":138,"chol":223,"fbs":0,"restecg":1,"thalach":169,"exang":0,"oldpeak":0.0,"slope":2,"ca":4,"thal":2,"target":0},{"age":56,"sex":1,"cp":0,"trestbps":132,"chol":184,"fbs":0,"restecg":2,"thalach":105,"exang":1,"oldpeak":2.1,"slope":1,"ca":1,"thal":1,"target":0},{"age":43,"sex":1,"cp":0,"trestbps":120,"chol":177,"fbs":0,"restecg":2,"thalach":120,"exang":1,"oldpeak":2.5,"slope":1,"ca":0,"thal":3,"target":0},{"age":53,"sex":1,"cp":0,"trestbps":130,"chol":246,"fbs":1,"restecg":2,"thalach":173,"exang":0,"oldpeak":0.0,"slope":2,"ca":3,"thal":2,"target":1},{"age":48,"sex":1,"cp":0,"trestbps":124,"chol":255,"fbs":1,"restecg":1,"thalach":175,"exang":0,"oldpeak":0.0,"slope":2,"ca":2,"thal":2,"target":1},{"age":56,"sex":0,"cp":1,"trestbps":120,"chol":240,"fbs":0,"restecg":1,"thalach":169,"exang":0,"oldpeak":0.0,"slope":0,"ca":0,"thal":2,"target":1},{"age":58,"sex":1,"cp":1,"trestbps":136,"chol":164,"fbs":0,"restecg":2,"thalach":99,"exang":1,"oldpeak":2.0,"slope":1,"ca":1,"thal":2,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":130,"chol":131,"fbs":0,"restecg":1,"thalach":115,"exang":1,"oldpeak":1.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":57,"sex":0,"cp":2,"trestbps":120,"chol":354,"fbs":0,"restecg":1,"thalach":163,"exang":1,"oldpeak":0.6,"slope":2,"ca":0,"thal":2,"target":1},{"age":38,"sex":1,"cp":2,"trestbps":138,"chol":175,"fbs":0,"restecg":1,"thalach":173,"exang":0,"oldpeak":0.0,"slope":2,"ca":4,"thal":2,"target":1},{"age":58,"sex":1,"cp":0,"trestbps":140,"chol":211,"fbs":1,"restecg":0,"thalach":165,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":128,"chol":205,"fbs":0,"restecg":2,"thalach":130,"exang":1,"oldpeak":2.0,"slope":1,"ca":1,"thal":3,"target":0},{"age":53,"sex":1,"cp":0,"trestbps":138,"chol":234,"fbs":0,"restecg":2,"thalach":182,"exang":0,"oldpeak":1.4,"slope":2,"ca":0,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":160,"chol":289,"fbs":0,"restecg":0,"thalach":145,"exang":1,"oldpeak":0.8,"slope":1,"ca":1,"thal":3,"target":0},{"age":49,"sex":1,"cp":0,"trestbps":130,"chol":266,"fbs":0,"restecg":1,"thalach":171,"exang":0,"oldpeak":0.6,"slope":2,"ca":0,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":130,"chol":202,"fbs":0,"restecg":2,"thalach":112,"exang":1,"oldpeak":2.0,"slope":1,"ca":2,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":140,"chol":293,"fbs":0,"restecg":2,"thalach":170,"exang":0,"oldpeak":1.2,"slope":1,"ca":2,"thal":3,"target":0},{"age":50,"sex":0,"cp":2,"trestbps":120,"chol":244,"fbs":0,"restecg":1,"thalach":162,"exang":0,"oldpeak":1.1,"slope":2,"ca":0,"thal":2,"target":1},{"age":46,"sex":1,"cp":0,"trestbps":150,"chol":231,"fbs":0,"restecg":1,"thalach":147,"exang":0,"oldpeak":3.6,"slope":1,"ca":0,"thal":2,"target":1},{"age":62,"sex":0,"cp":0,"trestbps":150,"chol":244,"fbs":0,"restecg":1,"thalach":154,"exang":1,"oldpeak":1.4,"slope":1,"ca":0,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":256,"fbs":1,"restecg":2,"thalach":142,"exang":1,"oldpeak":0.6,"slope":1,"ca":1,"thal":2,"target":0},{"age":54,"sex":1,"cp":0,"trestbps":192,"chol":283,"fbs":0,"restecg":2,"thalach":195,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":117,"chol":230,"fbs":1,"restecg":1,"thalach":160,"exang":1,"oldpeak":1.4,"slope":2,"ca":2,"thal":3,"target":0},{"age":54,"sex":1,"cp":0,"trestbps":140,"chol":239,"fbs":0,"restecg":1,"thalach":160,"exang":0,"oldpeak":1.2,"slope":2,"ca":0,"thal":2,"target":1},{"age":64,"sex":1,"cp":3,"trestbps":128,"chol":263,"fbs":0,"restecg":1,"thalach":105,"exang":1,"oldpeak":0.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":52,"sex":1,"cp":1,"trestbps":152,"chol":298,"fbs":1,"restecg":1,"thalach":178,"exang":0,"oldpeak":1.2,"slope":1,"ca":0,"thal":3,"target":1},{"age":46,"sex":1,"cp":0,"trestbps":101,"chol":197,"fbs":1,"restecg":1,"thalach":156,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":3,"target":1},{"age":62,"sex":1,"cp":0,"trestbps":130,"chol":263,"fbs":0,"restecg":1,"thalach":97,"exang":0,"oldpeak":1.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":145,"chol":282,"fbs":0,"restecg":0,"thalach":142,"exang":1,"oldpeak":2.8,"slope":1,"ca":2,"thal":3,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":152,"chol":274,"fbs":0,"restecg":1,"thalach":88,"exang":1,"oldpeak":1.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":100,"chol":299,"fbs":0,"restecg":2,"thalach":125,"exang":1,"oldpeak":0.9,"slope":1,"ca":2,"thal":2,"target":0},{"age":64,"sex":1,"cp":0,"trestbps":130,"chol":303,"fbs":0,"restecg":1,"thalach":122,"exang":0,"oldpeak":2.0,"slope":1,"ca":2,"thal":2,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":110,"chol":201,"fbs":0,"restecg":1,"thalach":126,"exang":1,"oldpeak":1.5,"slope":1,"ca":0,"thal":1,"target":1},{"age":43,"sex":1,"cp":0,"trestbps":115,"chol":303,"fbs":0,"restecg":1,"thalach":181,"exang":0,"oldpeak":1.2,"slope":1,"ca":0,"thal":2,"target":1},{"age":45,"sex":1,"cp":0,"trestbps":142,"chol":309,"fbs":0,"restecg":2,"thalach":147,"exang":1,"oldpeak":0.0,"slope":2,"ca":3,"thal":3,"target":0},{"age":58,"sex":1,"cp":0,"trestbps":130,"chol":213,"fbs":0,"restecg":2,"thalach":140,"exang":0,"oldpeak":2.0,"slope":1,"ca":2,"thal":2,"target":0},{"age":50,"sex":1,"cp":0,"trestbps":150,"chol":243,"fbs":0,"restecg":2,"thalach":128,"exang":0,"oldpeak":2.6,"slope":1,"ca":0,"thal":3,"target":0},{"age":38,"sex":1,"cp":3,"trestbps":120,"chol":231,"fbs":0,"restecg":1,"thalach":182,"exang":1,"oldpeak":3.8,"slope":1,"ca":0,"thal":3,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":150,"chol":213,"fbs":0,"restecg":1,"thalach":125,"exang":1,"oldpeak":1.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":46,"sex":0,"cp":1,"trestbps":138,"chol":243,"fbs":0,"restecg":2,"thalach":152,"exang":1,"oldpeak":0.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":53,"sex":0,"cp":0,"trestbps":138,"chol":234,"fbs":0,"restecg":2,"thalach":182,"exang":0,"oldpeak":1.4,"slope":2,"ca":0,"thal":2,"target":1},{"age":62,"sex":1,"cp":2,"trestbps":120,"chol":281,"fbs":0,"restecg":2,"thalach":103,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":3,"target":0},{"age":38,"sex":1,"cp":2,"trestbps":120,"chol":231,"fbs":0,"restecg":1,"thalach":182,"exang":1,"oldpeak":3.8,"slope":1,"ca":0,"thal":3,"target":1},{"age":43,"sex":0,"cp":2,"trestbps":122,"chol":213,"fbs":0,"restecg":1,"thalach":165,"exang":0,"oldpeak":0.2,"slope":1,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":3,"trestbps":126,"chol":218,"fbs":1,"restecg":1,"thalach":134,"exang":0,"oldpeak":2.2,"slope":1,"ca":1,"thal":1,"target":1},{"age":57,"sex":1,"cp":0,"trestbps":128,"chol":229,"fbs":0,"restecg":2,"thalach":150,"exang":0,"oldpeak":0.4,"slope":1,"ca":1,"thal":3,"target":1},{"age":52,"sex":1,"cp":0,"trestbps":112,"chol":230,"fbs":0,"restecg":1,"thalach":160,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":120,"chol":193,"fbs":0,"restecg":2,"thalach":162,"exang":0,"oldpeak":1.9,"slope":1,"ca":0,"thal":3,"target":1},{"age":59,"sex":1,"cp":0,"trestbps":140,"chol":177,"fbs":0,"restecg":1,"thalach":162,"exang":1,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":1},{"age":60,"sex":1,"cp":0,"trestbps":140,"chol":185,"fbs":0,"restecg":2,"thalach":155,"exang":0,"oldpeak":3.0,"slope":1,"ca":0,"thal":2,"target":0},{"age":63,"sex":0,"cp":1,"trestbps":150,"chol":407,"fbs":0,"restecg":2,"thalach":154,"exang":0,"oldpeak":4.0,"slope":1,"ca":3,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":130,"chol":206,"fbs":0,"restecg":2,"thalach":132,"exang":1,"oldpeak":2.4,"slope":1,"ca":2,"thal":3,"target":0},{"age":34,"sex":1,"cp":3,"trestbps":118,"chol":182,"fbs":0,"restecg":0,"thalach":174,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":62,"sex":0,"cp":3,"trestbps":130,"chol":263,"fbs":0,"restecg":1,"thalach":97,"exang":0,"oldpeak":1.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":165,"chol":289,"fbs":1,"restecg":2,"thalach":124,"exang":0,"oldpeak":1.0,"slope":1,"ca":3,"thal":3,"target":0},{"age":57,"sex":0,"cp":1,"trestbps":130,"chol":308,"fbs":0,"restecg":2,"thalach":98,"exang":1,"oldpeak":1.0,"slope":1,"ca":1,"thal":3,"target":0},{"age":53,"sex":1,"cp":3,"trestbps":130,"chol":197,"fbs":1,"restecg":2,"thalach":152,"exang":0,"oldpeak":1.2,"slope":0,"ca":0,"thal":2,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":130,"chol":330,"fbs":0,"restecg":0,"thalach":169,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":64,"sex":1,"cp":3,"trestbps":125,"chol":309,"fbs":0,"restecg":1,"thalach":131,"exang":1,"oldpeak":1.8,"slope":1,"ca":0,"thal":2,"target":0},{"age":60,"sex":0,"cp":2,"trestbps":120,"chol":178,"fbs":1,"restecg":1,"thalach":96,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":0,"trestbps":138,"chol":271,"fbs":0,"restecg":2,"thalach":182,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":44,"sex":1,"cp":1,"trestbps":130,"chol":219,"fbs":0,"restecg":2,"thalach":188,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":42,"sex":1,"cp":0,"trestbps":140,"chol":226,"fbs":0,"restecg":1,"thalach":178,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":43,"sex":1,"cp":0,"trestbps":110,"chol":211,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":3,"target":1},{"age":64,"sex":0,"cp":3,"trestbps":140,"chol":313,"fbs":0,"restecg":1,"thalach":133,"exang":0,"oldpeak":0.2,"slope":2,"ca":0,"thal":3,"target":1},{"age":48,"sex":1,"cp":0,"trestbps":130,"chol":256,"fbs":1,"restecg":0,"thalach":150,"exang":1,"oldpeak":0.0,"slope":2,"ca":2,"thal":3,"target":0},{"age":48,"sex":0,"cp":1,"trestbps":108,"chol":163,"fbs":0,"restecg":0,"thalach":175,"exang":0,"oldpeak":2.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":54,"sex":0,"cp":1,"trestbps":135,"chol":304,"fbs":1,"restecg":1,"thalach":170,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":108,"chol":309,"fbs":0,"restecg":1,"thalach":156,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":3,"target":1},{"age":56,"sex":1,"cp":3,"trestbps":120,"chol":236,"fbs":0,"restecg":1,"thalach":178,"exang":0,"oldpeak":0.8,"slope":2,"ca":0,"thal":2,"target":1},{"age":46,"sex":0,"cp":1,"trestbps":105,"chol":204,"fbs":0,"restecg":1,"thalach":172,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":69,"sex":0,"cp":3,"trestbps":140,"chol":239,"fbs":0,"restecg":1,"thalach":151,"exang":0,"oldpeak":1.8,"slope":2,"ca":2,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":221,"fbs":0,"restecg":2,"thalach":163,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":1,"target":1},{"age":54,"sex":1,"cp":3,"trestbps":120,"chol":188,"fbs":0,"restecg":1,"thalach":113,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":3,"target":0},{"age":49,"sex":1,"cp":0,"trestbps":118,"chol":149,"fbs":0,"restecg":2,"thalach":126,"exang":0,"oldpeak":0.8,"slope":2,"ca":3,"thal":3,"target":1},{"age":51,"sex":1,"cp":3,"trestbps":94,"chol":227,"fbs":0,"restecg":1,"thalach":154,"exang":1,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":283,"fbs":1,"restecg":2,"thalach":103,"exang":1,"oldpeak":1.6,"slope":0,"ca":0,"thal":3,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":120,"chol":229,"fbs":0,"restecg":2,"thalach":129,"exang":1,"oldpeak":2.6,"slope":1,"ca":2,"thal":3,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":106,"chol":223,"fbs":0,"restecg":1,"thalach":142,"exang":0,"oldpeak":0.3,"slope":2,"ca":2,"thal":3,"target":0},{"age":57,"sex":1,"cp":3,"trestbps":150,"chol":168,"fbs":0,"restecg":1,"thalach":174,"exang":0,"oldpeak":1.6,"slope":2,"ca":0,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":256,"fbs":1,"restecg":2,"thalach":142,"exang":1,"oldpeak":0.6,"slope":1,"ca":1,"thal":2,"target":0},{"age":48,"sex":0,"cp":1,"trestbps":124,"chol":255,"fbs":1,"restecg":1,"thalach":175,"exang":0,"oldpeak":0.0,"slope":2,"ca":2,"thal":2,"target":1},{"age":63,"sex":1,"cp":3,"trestbps":145,"chol":233,"fbs":1,"restecg":2,"thalach":150,"exang":0,"oldpeak":2.3,"slope":0,"ca":0,"thal":1,"target":1},{"age":63,"sex":0,"cp":0,"trestbps":150,"chol":407,"fbs":0,"restecg":2,"thalach":154,"exang":0,"oldpeak":4.0,"slope":1,"ca":3,"thal":3,"target":0},{"age":59,"sex":1,"cp":0,"trestbps":135,"chol":234,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.5,"slope":1,"ca":0,"thal":3,"target":1},{"age":58,"sex":0,"cp":3,"trestbps":150,"chol":283,"fbs":1,"restecg":2,"thalach":162,"exang":0,"oldpeak":1.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":69,"sex":1,"cp":3,"trestbps":160,"chol":234,"fbs":1,"restecg":2,"thalach":131,"exang":0,"oldpeak":0.1,"slope":1,"ca":1,"thal":2,"target":1},{"age":56,"sex":1,"cp":3,"trestbps":130,"chol":256,"fbs":1,"restecg":2,"thalach":142,"exang":1,"oldpeak":0.6,"slope":1,"ca":1,"thal":2,"target":0},{"age":64,"sex":1,"cp":0,"trestbps":120,"chol":246,"fbs":0,"restecg":2,"thalach":96,"exang":1,"oldpeak":2.2,"slope":0,"ca":1,"thal":2,"target":0},{"age":57,"sex":1,"cp":3,"trestbps":130,"chol":131,"fbs":0,"restecg":1,"thalach":115,"exang":1,"oldpeak":1.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":57,"sex":0,"cp":0,"trestbps":120,"chol":354,"fbs":0,"restecg":1,"thalach":163,"exang":1,"oldpeak":0.6,"slope":2,"ca":0,"thal":2,"target":1},{"age":69,"sex":1,"cp":0,"trestbps":140,"chol":208,"fbs":0,"restecg":2,"thalach":140,"exang":1,"oldpeak":2.0,"slope":1,"ca":1,"thal":3,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":160,"chol":286,"fbs":0,"restecg":2,"thalach":108,"exang":1,"oldpeak":1.5,"slope":1,"ca":3,"thal":3,"target":0},{"age":61,"sex":1,"cp":0,"trestbps":140,"chol":207,"fbs":0,"restecg":2,"thalach":138,"exang":1,"oldpeak":1.9,"slope":2,"ca":1,"thal":3,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":160,"chol":286,"fbs":0,"restecg":2,"thalach":108,"exang":1,"oldpeak":1.5,"slope":1,"ca":3,"thal":2,"target":0},{"age":53,"sex":0,"cp":0,"trestbps":130,"chol":264,"fbs":0,"restecg":0,"thalach":143,"exang":0,"oldpeak":0.4,"slope":1,"ca":0,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":140,"chol":201,"fbs":0,"restecg":0,"thalach":130,"exang":1,"oldpeak":3.0,"slope":1,"ca":2,"thal":2,"target":0},{"age":55,"sex":0,"cp":0,"trestbps":128,"chol":205,"fbs":0,"restecg":2,"thalach":130,"exang":1,"oldpeak":2.0,"slope":1,"ca":1,"thal":3,"target":0},{"age":58,"sex":1,"cp":0,"trestbps":105,"chol":240,"fbs":0,"restecg":2,"thalach":154,"exang":1,"oldpeak":0.6,"slope":1,"ca":0,"thal":3,"target":1},{"age":53,"sex":1,"cp":0,"trestbps":142,"chol":226,"fbs":0,"restecg":2,"thalach":111,"exang":1,"oldpeak":0.0,"slope":2,"ca":0,"thal":3,"target":1},{"age":53,"sex":1,"cp":0,"trestbps":130,"chol":197,"fbs":1,"restecg":0,"thalach":152,"exang":0,"oldpeak":1.2,"slope":0,"ca":0,"thal":2,"target":1},{"age":53,"sex":1,"cp":3,"trestbps":120,"chol":195,"fbs":0,"restecg":1,"thalach":140,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":46,"sex":1,"cp":0,"trestbps":120,"chol":231,"fbs":0,"restecg":1,"thalach":115,"exang":1,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":53,"sex":0,"cp":1,"trestbps":128,"chol":216,"fbs":0,"restecg":2,"thalach":115,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":69,"sex":0,"cp":3,"trestbps":140,"chol":239,"fbs":0,"restecg":1,"thalach":151,"exang":0,"oldpeak":1.8,"slope":2,"ca":2,"thal":2,"target":1},{"age":62,"sex":1,"cp":0,"trestbps":140,"chol":394,"fbs":0,"restecg":2,"thalach":157,"exang":0,"oldpeak":1.2,"slope":1,"ca":0,"thal":2,"target":1},{"age":53,"sex":1,"cp":0,"trestbps":130,"chol":182,"fbs":0,"restecg":2,"thalach":148,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":43,"sex":1,"cp":0,"trestbps":132,"chol":247,"fbs":1,"restecg":2,"thalach":143,"exang":1,"oldpeak":0.1,"slope":1,"ca":4,"thal":3,"target":0},{"age":62,"sex":0,"cp":3,"trestbps":140,"chol":268,"fbs":0,"restecg":2,"thalach":160,"exang":0,"oldpeak":3.6,"slope":0,"ca":2,"thal":2,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":120,"chol":237,"fbs":0,"restecg":1,"thalach":71,"exang":0,"oldpeak":1.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":125,"chol":249,"fbs":1,"restecg":2,"thalach":144,"exang":1,"oldpeak":1.2,"slope":1,"ca":1,"thal":2,"target":0},{"age":61,"sex":1,"cp":0,"trestbps":148,"chol":203,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":60,"sex":0,"cp":3,"trestbps":158,"chol":305,"fbs":0,"restecg":2,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":53,"sex":1,"cp":0,"trestbps":140,"chol":203,"fbs":1,"restecg":0,"thalach":155,"exang":1,"oldpeak":3.1,"slope":0,"ca":0,"thal":3,"target":0},{"age":58,"sex":1,"cp":0,"trestbps":130,"chol":251,"fbs":0,"restecg":2,"thalach":110,"exang":1,"oldpeak":4.0,"slope":0,"ca":3,"thal":3,"target":0},{"age":64,"sex":0,"cp":0,"trestbps":180,"chol":325,"fbs":0,"restecg":1,"thalach":154,"exang":1,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":57,"sex":1,"cp":0,"trestbps":140,"chol":214,"fbs":0,"restecg":2,"thalach":144,"exang":1,"oldpeak":2.0,"slope":1,"ca":0,"thal":2,"target":0},{"age":47,"sex":1,"cp":0,"trestbps":108,"chol":243,"fbs":0,"restecg":1,"thalach":152,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":0,"trestbps":134,"chol":204,"fbs=":0,"restecg":1,"thalach":162,"exang":0,"oldpeak":0.8,"slope":2,"ca":2,"thal":2,"target":0},{"age":48,"sex":1,"cp":0,"trestbps":122,"chol":222,"fbs":0,"restecg":2,"thalach":186,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":57,"sex":1,"cp":0,"trestbps":130,"chol":236,"fbs":0,"restecg":2,"thalach":174,"exang":0,"oldpeak":0.0,"slope":1,"ca":1,"thal":2,"target":1},{"age":52,"sex":1,"cp":0,"trestbps":120,"chol":325,"fbs":0,"restecg":1,"thalach":172,"exang":0,"oldpeak":0.2,"slope":2,"ca":0,"thal":2,"target":1},{"age":62,"sex":1,"cp":0,"trestbps":140,"chol":271,"fbs":0,"restecg":2,"thalach":152,"exang":0,"oldpeak":1.0,"slope":1,"ca":0,"thal":2,"target":1},{"age":53,"sex":0,"cp":3,"trestbps":130,"chol":264,"fbs":0,"restecg":0,"thalach":143,"exang":0,"oldpeak":0.4,"slope":1,"ca":0,"thal":2,"target":1},{"age":61,"sex":0,"cp":3,"trestbps":130,"chol":330,"fbs":0,"restecg":2,"thalach":169,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":43,"sex":0,"cp":3,"trestbps":122,"chol":213,"fbs":0,"restecg":1,"thalach":165,"exang":0,"oldpeak":0.2,"slope":1,"ca":0,"thal":2,"target":1},{"age":64,"sex":1,"cp":0,"trestbps":148,"chol":274,"fbs":0,"restecg":1,"thalach":180,"exang":0,"oldpeak":1.0,"slope":1,"ca":0,"thal":2,"target":0},{"age":59,"sex":1,"cp":0,"trestbps":140,"chol":221,"fbs":0,"restecg":1,"thalach":164,"exang":1,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":44,"sex":0,"cp":2,"trestbps":108,"chol":141,"fbs":0,"restecg":1,"thalach":175,"exang":0,"oldpeak":0.6,"slope":2,"ca":0,"thal":2,"target":1},{"age":63,"sex":1,"cp":0,"trestbps":130,"chol":254,"fbs":0,"restecg":0,"thalach":147,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":3,"target":0},{"age":57,"sex":1,"cp":2,"trestbps":110,"chol":201,"fbs":0,"restecg":1,"thalach":126,"exang":1,"oldpeak":1.5,"slope":1,"ca":0,"thal":1,"target":1},{"age":69,"sex":1,"cp":3,"trestbps":160,"chol":234,"fbs":1,"restecg":2,"thalach":131,"exang":0,"oldpeak":0.1,"slope":1,"ca":1,"thal":2,"target":1},{"age":67,"sex":0,"cp":2,"trestbps":115,"chol":564,"fbs":0,"restecg":2,"thalach":160,"exang":0,"oldpeak":1.6,"slope":1,"ca":0,"thal":3,"target":1},{"age":61,"sex":1,"cp":3,"trestbps":138,"chol":166,"fbs":0,"restecg":2,"thalach":125,"exang":1,"oldpeak":3.6,"slope":1,"ca":1,"thal":2,"target":0},{"age":47,"sex":1,"cp":0,"trestbps":112,"chol":204,"fbs":0,"restecg":1,"thalach":143,"exang":0,"oldpeak":0.1,"slope":2,"ca":0,"thal":2,"target":1},{"age":65,"sex":1,"cp":0,"trestbps":138,"chol":282,"fbs":1,"restecg":2,"thalach":174,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":130,"chol":262,"fbs":0,"restecg":1,"thalach":155,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":117,"chol":313,"fbs":0,"restecg":1,"thalach":157,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":2,"target":1},{"age":55,"sex":1,"cp":0,"trestbps":140,"chol":295,"fbs":0,"restecg":2,"thalach":136,"exang":0,"oldpeak":1.1,"slope":1,"ca":0,"thal":2,"target":1},{"age":62,"sex":1,"cp":0,"trestbps":130,"chol":231,"fbs":0,"restecg":1,"thalach":146,"exang":0,"oldpeak":1.8,"slope":1,"ca":3,"thal":3,"target":0},{"age":64,"sex":1,"cp":0,"trestbps":128,"chol":263,"fbs":0,"restecg":1,"thalach":105,"exang":1,"oldpeak":0.2,"slope":1,"ca":1,"thal":3,"target":0},{"age":67,"sex":1,"cp":0,"trestbps":152,"chol":212,"fbs":0,"restecg":2,"thalach":150,"exang":0,"oldpeak":0.8,"slope":2,"ca":0,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":130,"chol":253,"fbs":0,"restecg":1,"thalach":144,"exang":1,"oldpeak":1.4,"slope":2,"ca":1,"thal":3,"target":0},{"age":58,"sex":1,"cp":0,"trestbps":146,"chol":218,"fbs":0,"restecg":1,"thalach":105,"exang":0,"oldpeak":2.0,"slope":1,"ca":1,"thal":3,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":130,"chol":229,"fbs":0,"restecg":2,"thalach":150,"exang":0,"oldpeak":0.4,"slope":1,"ca":1,"thal":3,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":134,"chol":234,"fbs":0,"restecg":1,"thalach":145,"exang":0,"oldpeak":2.6,"slope":1,"ca":2,"thal":3,"target":0},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":256,"fbs":1,"restecg":2,"thalach":142,"exang":1,"oldpeak":0.6,"slope":1,"ca":1,"thal":2,"target":0},{"age":61,"sex":1,"cp":0,"trestbps":130,"chol":334,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":3,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":120,"chol":240,"fbs":0,"restecg":1,"thalach":169,"exang":0,"oldpeak":0.0,"slope":0,"ca":0,"thal":2,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":148,"chol":203,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":53,"sex":1,"cp":0,"trestbps":140,"chol":203,"fbs":1,"restecg":0,"thalach":155,"exang":1,"oldpeak":3.1,"slope":0,"ca":0,"thal":3,"target":0},{"age":58,"sex":1,"cp":0,"trestbps":128,"chol":216,"fbs":0,"restecg":2,"thalach":131,"exang":1,"oldpeak":2.2,"slope":1,"ca":3,"thal":2,"target":0},{"age":64,"sex":1,"cp":0,"trestbps":130,"chol":258,"fbs":1,"restecg":0,"thalach":130,"exang":0,"oldpeak":1.4,"slope":2,"ca":0,"thal":2,"target":1},{"age":62,"sex":1,"cp":0,"trestbps":120,"chol":281,"fbs":0,"restecg":2,"thalach":103,"exang":0,"oldpeak":1.4,"slope":1,"ca":1,"thal":3,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":140,"chol":260,"fbs":1,"restecg":1,"thalach":140,"exang":1,"oldpeak":1.4,"slope":2,"ca":2,"thal":2,"target":0},{"age":57,"sex":1,"cp":3,"trestbps":128,"chol":303,"fbs":0,"restecg":2,"thalach":159,"exang":0,"oldpeak":0.0,"slope":2,"ca":1,"thal":3,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":140,"chol":293,"fbs":0,"restecg":2,"thalach":170,"exang":0,"oldpeak":1.2,"slope":1,"ca":2,"thal":3,"target":0},{"age":38,"sex":1,"cp":3,"trestbps":120,"chol":231,"fbs":0,"restecg":1,"thalach":182,"exang":1,"oldpeak":3.8,"slope":1,"ca":0,"thal":3,"target":1},{"age":57,"sex":1,"cp":0,"trestbps":140,"chol":248,"fbs":0,"restecg":2,"thalach":170,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":1,"target":1},{"age":54,"sex":0,"cp":2,"trestbps":110,"chol":214,"fbs":0,"restecg":1,"thalach":158,"exang":0,"oldpeak":1.6,"slope":2,"ca":0,"thal":2,"target":1},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":283,"fbs":1,"restecg":2,"thalach":103,"exang":1,"oldpeak":1.6,"slope":0,"ca":0,"thal":3,"target":0},{"age":48,"sex":0,"cp":2,"trestbps":120,"chol":200,"fbs":0,"restecg":1,"thalach":170,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":62,"sex":0,"cp":0,"trestbps":140,"chol":294,"fbs":0,"restecg":2,"thalach":153,"exang":0,"oldpeak":1.3,"slope":1,"ca":0,"thal":2,"target":1},{"age":59,"sex":1,"cp":3,"trestbps":130,"chol":318,"fbs":0,"restecg":2,"thalach":120,"exang":1,"oldpeak":1.0,"slope":1,"ca":0,"thal":3,"target":0},{"age":48,"sex":1,"cp":1,"trestbps":124,"chol":255,"fbs":1,"restecg":1,"thalach":175,"exang":0,"oldpeak":0.0,"slope":2,"ca":2,"thal":2,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":140,"chol":298,"fbs":1,"restecg":2,"thalach":187,"exang":0,"oldpeak":1.4,"slope":2,"ca":1,"thal":2,"target":1},{"age":54,"sex":1,"cp":0,"trestbps":120,"chol":273,"fbs":0,"restecg":0,"thalach":150,"exang":1,"oldpeak":1.5,"slope":2,"ca":0,"thal":3,"target":0},{"age":57,"sex":1,"cp":0,"trestbps":130,"chol":179,"fbs":0,"restecg":2,"thalach":100,"exang":1,"oldpeak":1.0,"slope":1,"ca":1,"thal":3,"target":0},{"age":61,"sex":0,"cp":0,"trestbps":130,"chol":294,"fbs":0,"restecg":2,"thalach":120,"exang":1,"oldpeak":1.0,"slope":1,"ca":2,"thal":2,"target":0},{"age":60,"sex":1,"cp":0,"trestbps":117,"chol":230,"fbs":1,"restecg":1,"thalach":160,"exang":1,"oldpeak":1.4,"slope":2,"ca":2,"thal":3,"target":0},{"age":56,"sex":1,"cp":0,"trestbps":130,"chol":283,"fbs":1,"restecg":2,"thalach":103,"exang":1,"oldpeak":1.6,"slope":0,"ca":0,"thal":3,"target":0},{"age":38,"sex":1,"cp":2,"trestbps":138,"chol":175,"fbs":0,"restecg":1,"thalach":173,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":2,"target":1},{"age":61,"sex":1,"cp":0,"trestbps":130,"chol":334,"fbs":0,"restecg":1,"thalach":161,"exang":0,"oldpeak":0.0,"slope":2,"ca":0,"thal":3,"target":1}];
+
+function renderTable(tbId, rows) {
+  const tb = document.getElementById(tbId);
+  if (!tb) return;
+  let h = '';
+  rows.forEach((r, i) => {
+    const tc = r.target === 0 ? 't0' : 't1';
+    const tl = r.target === 0 ? '0 &#9829;' : '1';
+    h += `<tr><td style="color:#9b6fa0;font-weight:600;font-size:11px">${i+1}</td>
+      <td class="tn">${r.age}</td><td class="tc">${r.sex}</td><td class="tc">${r.cp}</td>
+      <td class="tn">${r.trestbps}</td><td class="tn">${r.chol}</td><td class="tc">${r.fbs}</td>
+      <td class="tc">${r.restecg}</td><td class="tn">${r.thalach}</td><td class="tc">${r.exang}</td>
+      <td class="tn">${r.oldpeak}</td><td class="tc">${r.slope}</td><td class="tc">${r.ca}</td>
+      <td class="tc">${r.thal}</td><td class="${tc}">${tl}</td></tr>`;
+  });
+  tb.innerHTML = h;
+}
+renderTable('tb-data', ROWS);
+renderTable('tb-clean', ROWS);
+document.getElementById('data-hint').textContent = '\u2191 Scroll to see all 302 rows (7 visible) \u2193';
+
+// ════ LOAD CHARTS FROM JSON ════
+fetch('heart_output/analysis_data.json')
+  .then(r => r.json())
+  .then(d => {
+    const c = d.charts;
+    const setImg = (id, key) => { const el=document.getElementById(id); if(el && c[key]) el.src='data:image/png;base64,'+c[key]; };
+    setImg('img-dist','distribution');
+    setImg('img-catdist','cat_dist');
+    setImg('img-agebands','age_bands');
+    setImg('img-corr','corr');
+    setImg('img-toppairs','top_pairs');
+    setImg('img-agedist','age_dist');
+    setImg('img-cp','cp_target');
+    setImg('img-chol','chol_box');
+    setImg('img-scatter','scatter');
+    setImg('img-cm','confusion');
+    setImg('img-lrcoef','lr_coefs');
+  });
+
+// ════ RIGHT PANEL ════
+const RP = {
+  data:`<div class="rp-title">Dataset Snapshot</div>
+    <div class="km-g">
+      <div class="km"><div class="kv">302</div><div class="kl">Clean Rows</div></div>
+      <div class="km"><div class="kv">14</div><div class="kl">Columns</div></div>
+      <div class="km"><div class="kv r">45.7%</div><div class="kl">Disease %</div></div>
+      <div class="km"><div class="kv b">54.4</div><div class="kl">Avg Age</div></div>
+    </div>
+    <div class="rpc"><div class="rl">Column Types</div><span class="pill b">5 Numerical</span><span class="pill o">8 Categorical</span><span class="pill g">1 Target</span></div>
+    <div class="rpc"><div class="rl">Target Encoding</div><ul class="rml"><li><span>&#128308; 0 = Disease</span><span>138 (45.7%)</span></li><li><span>&#128994; 1 = No Disease</span><span>164 (54.3%)</span></li></ul></div>
+    <div class="rpc"><div class="rl">Gender Split</div><ul class="rml"><li><span>Male</span><span>206</span></li><li><span>Female</span><span>96</span></li></ul></div>`,
+
+  cleaning:`<div class="rp-title">Cleaning Summary</div>
+    <div class="rpc"><div class="rl">Raw Rows</div><div class="rv">1,025</div></div>
+    <div class="rpc"><div class="rl">Duplicates Removed</div><div class="rv" style="color:#d97706">723</div><div class="rs">70.5% of raw file</div></div>
+    <div class="rpc"><div class="rl">Invalid ca=4</div><div class="rv" style="color:#d97706">4 cells</div><div class="rs">Filled with mode=0</div></div>
+    <div class="rpc"><div class="rl">Invalid thal=0</div><div class="rv" style="color:#d97706">2 cells</div><div class="rs">Filled with mode=2</div></div>
+    <div class="rpc"><div class="rl">Final Clean Rows</div><div class="rv">302</div></div>
+    <div class="rpc"><div class="rl">Status</div><span class="pill g">&#10003; No nulls</span><span class="pill r">&#9888; Was duplicated</span></div>`,
+
+  dist:`<div class="rp-title">Distribution Guide</div>
+    <div class="rpc"><div class="rl">Skewness</div><ul class="rml">
+      <li><span>age</span><span style="color:#2a7ea0">-0.20</span></li>
+      <li><span>trestbps</span><span style="color:#c0622a">+0.72</span></li>
+      <li><span>chol</span><span style="color:#c0622a">+1.15</span></li>
+      <li><span>thalach</span><span style="color:#2a7ea0">-0.53</span></li>
+      <li><span>oldpeak</span><span style="color:#c0622a">+1.27</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Age Risk Groups</div><ul class="rml">
+      <li><span>&lt;40</span><span>26.7%</span></li>
+      <li><span>40–49</span><span>30.6%</span></li>
+      <li><span>50–59</span><span>48.0%</span></li>
+      <li><span>60–69</span><span style="color:#c0392b;font-weight:700">60.0% &#9888;</span></li>
+      <li><span>70+</span><span>40.0%</span></li>
+    </ul></div>`,
+
+  stats:`<div class="rp-title">Stats Summary</div>
+    <div class="rpc"><div class="rl">Largest Effect Size</div><div class="rv" style="color:#c0392b;font-size:15px">oldpeak d=0.95</div></div>
+    <div class="rpc"><div class="rl">t-test Results</div><ul class="rml">
+      <li><span>thalach</span><span style="color:#2a8c52">p&lt;0.001</span></li>
+      <li><span>oldpeak</span><span style="color:#2a8c52">p&lt;0.001</span></li>
+      <li><span>age</span><span style="color:#2a8c52">p=0.0001</span></li>
+      <li><span>chol &#9888;</span><span style="color:#c0392b">p=0.158 NS</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Bootstrap CI (thalach disease)</div><div class="rs">[135.26, 142.95]</div></div>
+    <div class="rpc"><div class="rl">Permutation p (thalach)</div><div class="rv" style="font-size:14px">&lt;0.001</div></div>`,
+
+  corr:`<div class="rp-title">Correlation</div>
+    <div class="rpc"><div class="rl">Top Pearson vs Target</div><ul class="rml">
+      <li><span>oldpeak</span><span style="color:#c0392b">-0.429</span></li>
+      <li><span>thalach</span><span style="color:#2a8c52">+0.420</span></li>
+      <li><span>age</span><span style="color:#c0392b">-0.221</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Top Cramér's V</div><ul class="rml">
+      <li><span>thal</span><span>0.527</span></li>
+      <li><span>cp</span><span>0.518</span></li>
+      <li><span>ca</span><span>0.494</span></li>
+      <li><span>fbs &#9888; NS</span><span>0.017</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Reminder</div><div style="font-size:11px;color:#4a3060;line-height:1.4">Correlation ≠ causation. These are associations only.</div></div>`,
+
+  charts:`<div class="rp-title">Chart Guide</div>
+    <div class="rpc"><div class="rl">Colour Key</div><span class="pill r">&#9679; Disease (0)</span><span class="pill b">&#9679; No Disease (1)</span></div>
+    <div class="rpc"><div class="rl">Key Visual Signals</div><ul class="rml">
+      <li><span>Scatter</span><span>thalach separation</span></li>
+      <li><span>Box</span><span>chol outliers</span></li>
+      <li><span>Bar</span><span>cp=3 paradox</span></li>
+    </ul></div>`,
+
+  model:`<div class="rp-title">Model Summary</div>
+    <div class="rpc"><div class="rl">Accuracy</div><div class="rv" style="color:#2a8c52">78.2%</div></div>
+    <div class="rpc"><div class="rl">F1 Score</div><div class="rv" style="font-size:17px">0.808</div></div>
+    <div class="rpc"><div class="rl">Confusion Matrix</div><ul class="rml">
+      <li><span>TN (correct disease)</span><span>97</span></li>
+      <li><span>TP (correct healthy)</span><span>139</span></li>
+      <li><span>FP (miss disease)</span><span style="color:#c0392b">41</span></li>
+      <li><span>FN (miss healthy)</span><span>25</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Top Coefficient</div><div style="font-size:12px;color:#4a3060">oldpeak: -0.98 (disease)<br>cp: +0.93 (healthy)</div></div>`,
+
+  insights:`<div class="rp-title">Insights Overview</div>
+    <div class="rpc"><div class="rl">Ranked by Effect Size</div><ul class="rml">
+      <li><span>#1 oldpeak</span><span>d=0.95</span></li>
+      <li><span>#2 thalach</span><span>d=0.93</span></li>
+      <li><span>#3 cp & thal</span><span>V≈0.52</span></li>
+      <li><span>#4 age bands</span><span>60-69=60%</span></li>
+      <li><span>#5 chol NS</span><span>p=0.158</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Warning</div><span class="pill r">&#9888; 723 raw duplicates</span></div>`,
+
+  conclusion:`<div class="rp-title">Conclusion</div>
+    <div class="rpc"><div class="rl">Disease Prevalence</div><div class="rv">45.7%</div><div class="rs">138 of 302 patients</div></div>
+    <div class="rpc"><div class="rl">Model Accuracy</div><div class="rv">78.2%</div></div>
+    <div class="rpc"><div class="rl">Recommendations</div><ul class="rml">
+      <li><span>R1</span><span>Prioritise ECG features</span></li>
+      <li><span>R2</span><span>Screen 60–69 group</span></li>
+    </ul></div>
+    <div class="rpc"><div class="rl">Key Limitation</div><div style="font-size:11px;color:#4a3060;line-height:1.4">No train/test split. Accuracy is optimistic. Data has 70% duplication in raw file.</div></div>`
+};
+
+function go(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  document.getElementById('right-panel').innerHTML = RP[name] || '';
+}
+document.getElementById('right-panel').innerHTML = RP['data'];
+</script>
+</body>
+</html>
