@@ -858,7 +858,7 @@ document.getElementById('rp-content').innerHTML = RP_CONTENT['data'];
     <button onclick="aiToggle()" title="Close">&#10005;</button>
   </div>
   <div id="ai-key-row">
-    <input id="ai-key" type="password" placeholder="Paste your OpenAI API key (sk-…)" autocomplete="off">
+    <input id="ai-key" type="password" placeholder="Paste your Groq API key (gsk_…)" autocomplete="off">
     <div class="ai-kbtns">
       <button class="ai-set" onclick="aiSetKey()">Set Key</button>
       <button class="ai-clr" onclick="aiClearKey()">Clear</button>
@@ -876,64 +876,91 @@ document.getElementById('rp-content').innerHTML = RP_CONTENT['data'];
 
 <script>
 (function(){
-  const CONTEXT = `You are a data analysis assistant for an academic heart disease project. Answer ONLY from the facts below. Be concise (3–5 sentences). Never invent statistics. End every reply with "Note: not medical advice."
+  const CONTEXT = `You are a data analysis assistant for an academic heart disease dashboard project. Answer ONLY from the facts listed below. Be concise (3-5 sentences max). Never invent or extrapolate statistics. End every reply with "Note: not medical advice."
 
-DATASET FACTS:
-- Source: Kaggle Heart Disease Dataset (johnsmith88)
-- Raw rows: 1,025 → clean unique rows: 302 (723 duplicates removed, 70.5%)
-- Target: disease=1 (heart disease) in 138 patients (45.7%), disease=0 in 164 (54.3%)
-- 14 features: 5 numerical (age, trestbps, chol, thalach, oldpeak), 8 categorical (sex, cp, fbs, restecg, exang, slope, ca, thal), 1 target
+PROJECT:
+- Title: Heart Disease: Reading the Warning Signs
+- Author: U Dhanya Chandrashekar, MCA 'A' 1st Year, St Aloysius Deemed to be University
+- Dataset: Kaggle johnsmith88 heart-disease-dataset — https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset
+- GitHub: https://github.com/Dhanya313/IBM-PROJECT-DATA-ANALYTICS-HEART-DISEASE-
+- Built with IBM Bob (AI coding assistant)
+
+DATASET:
+- Raw file: 1,025 rows | 723 exact duplicates removed (70.5%) | 302 unique rows kept
+- 14 features: age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca, thal, target
+- Numerical (5): age, trestbps, chol, thalach, oldpeak
+- Categorical (8): sex, cp, fbs, restecg, exang, slope, ca, thal
+- Target: disease = 1 - target (disease=1 → heart disease present, disease=0 → absent)
+- Disease=1: 138 patients (45.7%) | Disease=0: 164 patients (54.3%)
+- 206 male (68%), 96 female (32%)
 
 CLEANING:
-- Removed 723 exact duplicate rows
-- Imputed 4 rows where ca=4 → mode=0
-- Imputed 2 rows where thal=0 → mode=2
+- 723 duplicate rows removed
+- ca: 4 rows had ca=4 (invalid) → imputed to mode=0; valid range 0-3
+- thal: 2 rows had thal=0 (invalid) → imputed to mode=2; valid range 1-3
+- No null values in raw file; 0 nulls after cleaning
 
 DISTRIBUTIONS:
-- age: mean≈54.4, skew=-0.20 (nearly symmetric)
-- chol: mean≈247, skew=+1.15 (right-skewed)
-- oldpeak: mean≈1.04, skew=+1.27 (right-skewed)
-- 60–69 age band: 60% disease rate (highest of any band)
+- age: mean=54.4, skew=-0.20 (symmetric); range ~29-77
+- chol: mean=246.5, skew=+1.15 (right-skewed)
+- oldpeak: mean=1.04, skew=+1.27 (right-skewed)
+- thalach: mean=149.6, approx normal; Bootstrap 95% CI for mean: [135, 143]
+- Disease rate by age band: <40=27%(4/15), 40-49=31%(22/72), 50-59=48%(60/125), 60-69=60%(48/80) HIGHEST, 70+=40%(4/10)
+- Disease rate: male=44%, female=48%
 
-CORRELATIONS WITH TARGET:
-- oldpeak: r=+0.429 (↑ST depression → more disease) — strongest numerical
-- thalach: r=-0.420 (↑max heart rate → less disease)
-- ca: r=+0.400
-- slope: r=-0.345
-- exang: r=+0.303
-- Cramer's V — thal: 0.527, cp: 0.527, ca: 0.512, slope: 0.421, exang: 0.390
+STATISTICS:
+- Cohen's d (effect size): oldpeak=0.95 (LARGEST), thalach=0.93, age=0.33, chol=0.21, trestbps=0.19
+- t-test significance: thalach p<0.001 (significant), oldpeak p<0.001 (significant)
+- NOT significant: chol p=0.158, trestbps p=0.062, fbs p=0.761
+- Mann-Whitney U confirms thalach and oldpeak group separation
+
+CORRELATIONS (Pearson r with disease):
+- oldpeak: r=+0.429 (strongest numerical predictor)
+- thalach: r=-0.420 (higher max heart rate = less disease)
+- ca: r=+0.400 | slope: r=-0.345 | exang: r=+0.303
+- age: r=+0.231 | chol: r=+0.098 | trestbps: r=+0.094 | fbs: r=+0.021
+- Cramer's V (categorical): thal=0.527 (strongest), cp=0.527, ca=0.512, slope=0.421, exang=0.390, sex=0.206, restecg=0.147, fbs=0.052
 - All VIF < 2 (no multicollinearity)
 
-STATISTICAL TESTS:
-- Cohen's d: oldpeak≈0.95, thalach≈0.93 (large effect sizes)
-- Cholesterol p=0.158 — NOT significant
-- Fasting blood sugar p=0.761 — NOT significant
-- Bootstrap 95% CI for mean thalach: [135, 143]
-- Mann-Whitney U confirms thalach and oldpeak differences
-
 ADVANCED ANALYSIS:
-- Pair plot: thalach & oldpeak are clearest pairwise separators
-- Stratified sample: 60–69 age group disproportionately affected
-- Coefficient of variation: oldpeak CV=112% (highest), thalach CV=14%
+- Pair plot: thalach & oldpeak are clearest pairwise separators between disease/no-disease
+- Stratified sample confirms 60-69 age group disproportionately affected
+- Coefficient of variation: oldpeak CV=112% (highest), chol CV=22%, trestbps CV=17%, thalach CV=14%, age CV=14%
+
+KEY CHARTS:
+- Age distribution histogram (Red=Disease, Blue=No Disease)
+- Chest Pain Type vs Disease grouped bar chart
+- Cholesterol box plot by disease group
+- Age vs Max Heart Rate scatter (strongest visual separator)
 
 MODEL:
-- Algorithm: Logistic Regression, 4 features (thalach, oldpeak, cp, thal)
-- Accuracy: 78.2%, F1=0.808, Precision=0.792, Recall=0.826
-- Confusion matrix: TP=57, TN=79, FP=15, FN=41 (41 false negatives = disease missed)
-- Lowering threshold 0.5→0.35 reduces false negatives
+- Algorithm: Logistic Regression, 4 features: thalach, oldpeak, cp, thal
+- Accuracy=78.2%, F1=0.808, Precision=0.792, Recall=0.826
+- Confusion matrix: TP=57, TN=79, FP=15, FN=41 (41 false negatives = disease missed, most dangerous)
+- Lowering decision threshold 0.5→0.35-0.40 would reduce false negatives
+- Feature coefficients: thalach=-0.034, oldpeak=+0.481, cp_1=+0.312, cp_2=+0.874, cp_3=+1.142, thal_1=+2.085, thal_2=-0.544, thal_3=-0.207
 
-TOP INSIGHTS (ranked):
-1. oldpeak (ST depression) — strongest predictor, d=0.95
-2. thalach (max heart rate) — second strongest, d=0.93
-3. thal & cp — strongest categorical, V≈0.53
-4. 60–69 age band — 60% disease rate
-5. Cholesterol & fasting blood sugar — NOT significant in this dataset
+INSIGHTS (ranked):
+1. oldpeak (ST depression): d=0.95, r=+0.429 — top predictor
+2. thalach (max heart rate): d=0.93, r=-0.420
+3. thal (thalassemia type) & cp (chest pain type): Cramer's V approx 0.53
+4. 60-69 age band: 60% disease rate (highest)
+5. Cholesterol & fasting blood sugar: NOT statistically significant in this dataset
+- Clinical paradox: asymptomatic chest pain (cp=3) dominant in disease patients
+
+CONCLUSION:
+- 302 unique patients; 138 (45.7%) have disease; 164 (54.3%) do not
+- Strongest warnings: oldpeak (d=0.95) and thalach (d=0.93); confirmed by multiple tests
+- Best model: 78.2% accuracy; 41 false negatives are the main failure mode
+- Cholesterol and fasting blood sugar NOT significant here (contradicts common belief)
+- Recommendation 1: prioritise ECG-based features (thalach, oldpeak, slope, exang) in screening tools
+- Recommendation 2: focus proactive stress testing on 60-69 age group (60% disease rate)
 
 LIMITATIONS:
-- 70.5% raw rows were duplicates; source quality unverified
-- Only 302 unique rows; may not generalise
-- No train/test split; accuracy is optimistic
-- Cross-sectional data only; no causal inference`;
+- 70.5% raw rows were duplicates; original source quality unverified
+- Only 302 unique rows; results may not generalise broadly
+- Logistic model evaluated on training data (no train/test split); accuracy is optimistic
+- Cross-sectional data; no causal conclusions possible`;
 
   let _key='', _hist=[];
 
@@ -945,8 +972,8 @@ LIMITATIONS:
   window.aiSetKey=function(){
     const v=(document.getElementById('ai-key').value||'').trim();
     const m=document.getElementById('ai-key-msg');
-    if(!v.startsWith('sk-')||v.length<30){
-      m.style.color='#c0392b'; m.textContent='✗ Invalid — OpenAI keys start with sk- and are longer than 30 chars.'; _key=''; return;
+    if(!v.startsWith('gsk_')||v.length<20){
+      m.style.color='#c0392b'; m.textContent='✗ Invalid — Groq keys start with gsk_ and are longer than 20 chars.'; _key=''; return;
     }
     _key=v; m.style.color='#2a8c52'; m.textContent='✓ Key set (memory only, never saved).';
   };
@@ -967,20 +994,25 @@ LIMITATIONS:
 
   window.aiAsk=async function(){
     const errEl=document.getElementById('ai-err-row'); errEl.textContent='';
-    if(!_key){errEl.textContent='⚠ Set your OpenAI API key first.'; return;}
+    if(!_key){errEl.textContent='⚠ Set your Groq API key first.'; return;}
     const q=(document.getElementById('ai-q').value||'').trim(); if(!q) return;
     document.getElementById('ai-q').value='';
     const btn=document.getElementById('ai-send'); btn.disabled=true;
     addMsg('user',q); _hist.push({role:'user',content:q});
-    const msgs=[{role:'system',content:CONTEXT},..._hist];
+    // Keep only last 2 exchanges (4 messages) to stay well under 8k TPM
+    const recentHist = _hist.slice(-4);
+    const msgs=[{role:'system',content:CONTEXT},...recentHist];
+    // Rough token guard: 1 token ≈ 4 chars; warn if estimated > 7,000 tokens
+    const estTok = msgs.reduce((s,m)=>s+Math.ceil(m.content.length/4),0);
+    if(estTok > 7000){errEl.textContent='⚠ Request too large ('+estTok+' est. tokens). Try a shorter question.'; _hist.pop(); btn.disabled=false; return;}
     try{
-      const r=await fetch('https://api.openai.com/v1/chat/completions',{
+      const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+_key},
-        body:JSON.stringify({model:'gpt-4o-mini',messages:msgs,max_tokens:350,temperature:0.3})
+        body:JSON.stringify({model:'openai/gpt-oss-20b',messages:msgs,max_tokens:300,temperature:0.3})
       });
       if(r.status===401){errEl.textContent='✗ Invalid key (401). Check and re-set.'; _hist.pop();}
-      else if(!r.ok){const j=await r.json().catch(()=>({})); errEl.textContent='✗ OpenAI error '+r.status+': '+(j.error?.message||r.statusText); _hist.pop();}
+      else if(!r.ok){const j=await r.json().catch(()=>({})); errEl.textContent='✗ Groq error '+r.status+': '+(j.error?.message||r.statusText); _hist.pop();}
       else{
         const d=await r.json(); const ans=d.choices[0].message.content;
         _hist.push({role:'assistant',content:ans}); addMsg('assistant',ans);
@@ -999,7 +1031,7 @@ LIMITATIONS:
   });
 
   // Welcome message
-  addMsg('sys','Ask anything about the heart disease dataset or analysis. Set your OpenAI key above to begin.');
+  addMsg('sys','Ask anything about the heart disease dataset or analysis. Set your Groq key above to begin.');
 })();
 </script>
 </body>
